@@ -1,54 +1,30 @@
+// identity-service. Until M1 this is still the old MongoDB auth code from the
+// expense tracker; M1 rebuilds it on Postgres.
 plugins {
-	id 'java'
-	id 'eclipse'
-	id 'org.springframework.boot' version '4.0.0'
-	id 'io.spring.dependency-management' version '1.1.7'
+    id 'neobank.spring-service-conventions'
 }
 
-group = 'com.example'
-version = '0.0.1-SNAPSHOT'
-description = 'Demo project for Spring Boot'
-
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
-	}
-}
+description = 'Identity service: users, login, 2FA, JWT issuing'
 
 configurations {
-	compileOnly {
-		extendsFrom annotationProcessor
-	}
-}
-
-repositories {
-	mavenCentral()
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
 }
 
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-web'
-	implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
-	implementation 'org.springframework.boot:spring-boot-starter-validation'
-	implementation 'org.springframework.boot:spring-boot-starter-mail'
-	compileOnly 'org.projectlombok:lombok'
-	annotationProcessor 'org.projectlombok:lombok'
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	// Add Spring Security
-	implementation 'org.springframework.boot:spring-boot-starter-security'
-
-	// Add JWT
-	implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
-	implementation 'io.jsonwebtoken:jjwt-impl:0.13.0'
-	implementation 'io.jsonwebtoken:jjwt-jackson:0.13.0'
-
-	// Add OAuth2 Client
-	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
-
-	// Google Authenticator
-	implementation 'com.warrenstrange:googleauth:1.5.0'
-}
-
-tasks.named('test') {
-	useJUnitPlatform()
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation libs.jjwt.api
+    implementation libs.jjwt.impl
+    // The legacy code uses Jackson 2 (com.fasterxml), which only arrives through jjwt-jackson.
+    // Spring Boot 4 itself uses Jackson 3; M1 removes this dependency.
+    implementation libs.jjwt.jackson
+    implementation libs.googleauth
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
 }

@@ -1,0 +1,2 @@
+// Root build: shared configuration lives in buildSrc convention plugins
+// (neobank.java-conventions, neobank.spring-service-conventions).
