@@ -44,3 +44,6 @@ uploads/*
 
 # Local secrets from the old expense tracker, kept outside the classpath (never commit)
 legacy-local-config/
+
+# Local secrets created by deploy/scripts/generate-dev-secrets.sh
+deploy/secrets/
