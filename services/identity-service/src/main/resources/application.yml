@@ -1,0 +1,98 @@
+# identity-service configuration. Secrets come from environment variables (deploy/.env locally,
+# SSM Parameter Store on AWS); nothing secret has a default here.
+spring:
+  application:
+    name: identity-service
+  threads:
+    virtual:
+      enabled: true          # one cheap virtual thread per request (Java 21+)
+  datasource:
+    url: ${IDENTITY_DB_URL:jdbc:postgresql://localhost:5432/identity}
+    username: ${IDENTITY_DB_USER:identity_app}
+    password: ${IDENTITY_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${IDENTITY_DB_POOL_SIZE:10}
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 500ms         # a slow Redis must not slow down logins (rate limiter fails open)
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      acks: all              # wait for all in-sync replicas: no silent loss
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true   # broker drops duplicates caused by producer retries
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+  mvc:
+    problemdetails:
+      enabled: true          # RFC 9457 error bodies
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+server:
+  port: ${PORT:8081}
+  # Trust X-Forwarded-* only from internal proxies (Nginx/ALB), to get the real client IP.
+  forward-headers-strategy: native
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+identity:
+  issuer: ${JWT_ISSUER:neobank-identity}
+  audience: ${JWT_AUDIENCE:neobank}
+  access-token-ttl: 15m
+  refresh-token-ttl: 14d
+  login-challenge-ttl: 10m
+  reset-challenge-ttl: 15m
+  jwt:
+    # PEM-encoded RSA private key, given inline or as a file path.
+    private-key-pem: ${JWT_PRIVATE_KEY_PEM:}
+    private-key-location: ${JWT_PRIVATE_KEY_LOCATION:}
+    # Only for throwaway local runs: tokens break on restart and differ between instances.
+    allow-ephemeral-key: ${JWT_ALLOW_EPHEMERAL_KEY:false}
+  security:
+    otp-pepper: ${OTP_PEPPER:}
+    totp-encryption-key: ${TOTP_ENCRYPTION_KEY:}
+  cookie:
+    secure: ${REFRESH_COOKIE_SECURE:true}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+  mail-from: ${MAIL_FROM:NeoBank <no-reply@neobank.local>}
+  avatars:
+    directory: ${AVATAR_DIR:./data/avatars}
+  kafka:
+    topic-replicas: ${KAFKA_TOPIC_REPLICAS:1}
+  rate-limits:
+    login-per-account: { max: 10, window: 15m }
+    login-per-ip: { max: 50, window: 15m }
+    otp-send-per-ip: { max: 10, window: 15m }
+    register-per-ip: { max: 10, window: 1h }
+    password-forgot-per-ip: { max: 10, window: 1h }
+    password-forgot-per-account: { max: 3, window: 1h }
