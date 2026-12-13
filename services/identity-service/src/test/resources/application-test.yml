@@ -6,6 +6,8 @@ identity:
     otp-pepper: test-pepper-not-a-secret
     # base64 of 32 zero bytes
     totp-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  google:
+    client-id: test-client.apps.googleusercontent.com
   avatars:
     directory: build/test-avatars
   outbox:
