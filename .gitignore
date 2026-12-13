@@ -41,3 +41,6 @@ uploads/*
 
 # jqwik property-test state
 .jqwik-database
+
+# Local secrets from the old expense tracker, kept outside the classpath (never commit)
+legacy-local-config/
