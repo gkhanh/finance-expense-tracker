@@ -1,4 +1,4 @@
-# OS Files
+# OS files
 .DS_Store
 Thumbs.db
 *.swp
@@ -11,9 +11,33 @@ Thumbs.db
 # Logs
 *.log
 
+# Gradle / Java build output
+.gradle/
+build/
+bin/
+out/
+
+# Node / Angular
+node_modules/
+.angular/
+dist/
+
+# Secrets and local overrides (never commit)
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+*.pem
+*.key
+.claude/settings.local.json
+
 # Docker
 docker-compose.override.yml
 
-# Uploads
+# Uploads (old app; replaced by S3 in M5)
 uploads/*
 !uploads/.gitkeep
+
+# jqwik property-test state
+.jqwik-database

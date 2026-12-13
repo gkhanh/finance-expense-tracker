@@ -1,0 +1,9 @@
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+dependencies {
+    // Convention plugins apply these plugins, so they must be on buildSrc's classpath.
+    implementation libs.spring.boot.gradle.plugin
+    implementation libs.spring.dependency.management.plugin
+}
