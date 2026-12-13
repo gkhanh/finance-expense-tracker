@@ -9,7 +9,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-security'
-    // Issues and verifies our own RS256 JWTs (Nimbus JOSE under the hood).
+    // Issues and verifies our own RS256 JWTs, and verifies Google ID tokens (Nimbus JOSE under the hood).
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
     // Plain SQL via JdbcClient: security-critical updates are single atomic statements (see docs/learn/M1.md).
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
@@ -23,7 +23,6 @@ dependencies {
     implementation libs.shedlock.spring
     implementation libs.shedlock.jdbc
     implementation libs.googleauth
-    implementation libs.google.api.client
 
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
