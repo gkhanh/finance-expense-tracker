@@ -59,3 +59,69 @@ body::after {
     50% { transform: translate(30px, 50px); }
     100% { transform: translate(0, 0); }
 }
+
+/* ---- Shared by the sign-in, registration and password-reset pages ---- */
+.info-message {
+    color: #166534;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+}
+
+.step-title {
+    text-align: center;
+    margin-bottom: 12px;
+    color: #1e293b;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.hint {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.9rem;
+    margin: 8px 0 14px;
+}
+
+.qr {
+    display: flex;
+    justify-content: center;
+    margin: 12px 0;
+}
+
+.qr img {
+    border-radius: 10px;
+    background: white;
+    border: 5px solid white;
+}
+
+.secret {
+    display: block;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 2px;
+    color: #1e293b;
+    background: #f1f5f9;
+    border-radius: 6px;
+    padding: 8px;
+    margin-bottom: 14px;
+    word-break: break-all;
+}
+
+.code-input {
+    text-align: center;
+    letter-spacing: 8px;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+.step-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+}

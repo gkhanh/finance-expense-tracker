@@ -1,20 +1,25 @@
 import { Injectable } from '@angular/core';
 
-@Injectable({
-  providedIn: 'root'
-})
+/**
+ * Holds the access token in memory only.
+ *
+ * Not in localStorage or sessionStorage: any script running on the page (an XSS bug, a
+ * compromised dependency) can read those. A page reload loses the token, which is fine: the
+ * app gets a new one from /api/auth/refresh using the HttpOnly refresh cookie.
+ */
+@Injectable({ providedIn: 'root' })
 export class TokenService {
-  private tokenKey = 'jwtToken';
+  private accessToken: string | null = null;
 
-  public getToken(): string | null {
-    return sessionStorage.getItem(this.tokenKey);
+  getToken(): string | null {
+    return this.accessToken;
   }
 
-  public saveToken(token: string): void {
-    sessionStorage.setItem(this.tokenKey, token);
+  saveToken(token: string): void {
+    this.accessToken = token;
   }
 
-  public clearToken(): void {
-    sessionStorage.removeItem(this.tokenKey);
+  clearToken(): void {
+    this.accessToken = null;
   }
 }

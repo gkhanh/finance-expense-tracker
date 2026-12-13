@@ -61,21 +61,22 @@ jobs:
       - run: npm run build
       - run: npx ng test --watch=false
 
-  infra:
-    name: Infra (compose stack starts healthy)
+  stack:
+    name: Stack (compose up + end-to-end smoke test)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
-      - name: Use example environment
-        run: cp deploy/.env.example deploy/.env
+      # Random throwaway passwords and keys, exactly like a developer's first run.
+      - name: Generate local secrets
+        run: sh deploy/scripts/generate-dev-secrets.sh
 
       - name: Validate compose file
-        run: docker compose -f deploy/docker-compose.yml config -q
+        run: docker compose -f deploy/docker-compose.yml --profile app config -q
 
-      - name: Start infrastructure and wait for healthchecks
-        run: docker compose -f deploy/docker-compose.yml up -d --wait --wait-timeout 300
+      - name: Build images, start everything and wait for healthchecks
+        run: docker compose -f deploy/docker-compose.yml --profile app up -d --build --wait --wait-timeout 600
 
       - name: Check topics and databases
         run: |
@@ -84,10 +85,13 @@ jobs:
             psql -U postgres -d postgres -Atc "select count(*) from pg_database where datname in ('identity','core','notification','banksim')" \
             | grep -qx 4
 
+      - name: End-to-end smoke test through Nginx
+        run: python3 deploy/scripts/smoke-test.py
+
       - name: Show logs on failure
         if: failure()
-        run: docker compose -f deploy/docker-compose.yml logs
+        run: docker compose -f deploy/docker-compose.yml --profile app logs
 
       - name: Stop
         if: always()
-        run: docker compose -f deploy/docker-compose.yml down -v
+        run: docker compose -f deploy/docker-compose.yml --profile app down -v

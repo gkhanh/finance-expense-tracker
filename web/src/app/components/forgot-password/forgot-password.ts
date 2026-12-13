@@ -1,67 +1,80 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { apiErrorMessage } from '../../services/api-error';
+import { PASSWORD_POLICY, PASSWORD_POLICY_MESSAGE } from '../register/register';
 
+/**
+ * Password reset in two steps. The server answers step 1 the same way for every email, so this
+ * page never learns (or shows) whether the address is registered.
+ */
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './forgot-password.html',
-  styleUrls: ['./forgot-password.css']
+  styleUrls: ['./forgot-password.css'],
 })
 export class ForgotPasswordComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
   email = '';
-  token = '';
+  code = '';
   newPassword = '';
-  
-  emailSent = false;
-  loading = false;
+  confirmPassword = '';
+
+  challengeId: string | null = null;
+  infoMessage: string | null = null;
   errorMessage: string | null = null;
+  loading = false;
 
-  constructor(private authService: AuthService, private router: Router) {}
-
-  onSubmit(): void {
+  onRequestCode(): void {
     this.loading = true;
     this.errorMessage = null;
-
-    this.authService.forgotPassword(this.email).subscribe({
-      next: () => {
+    this.auth.forgotPassword(this.email.trim()).subscribe({
+      next: (response) => {
         this.loading = false;
-        this.emailSent = true;
+        this.challengeId = response.challengeId;
+        this.infoMessage = response.message;
       },
-      error: (err) => {
+      error: (error) => {
         this.loading = false;
-        this.errorMessage = err.error?.message || 'Failed to send reset code.';
-      }
+        this.errorMessage = apiErrorMessage(error, 'Could not send the code. Please try again.');
+      },
     });
   }
 
   onReset(): void {
-    const passwordRegex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!]).{10,}$/;
-    if (!passwordRegex.test(this.newPassword)) {
-      this.errorMessage = 'Password must be at least 10 characters long and contain at least one digit, one lowercase letter, one uppercase letter, and one special character.';
+    if (!this.challengeId) {
       return;
     }
-
+    if (this.newPassword !== this.confirmPassword) {
+      this.errorMessage = 'The passwords do not match.';
+      return;
+    }
+    if (!PASSWORD_POLICY.test(this.newPassword)) {
+      this.errorMessage = PASSWORD_POLICY_MESSAGE;
+      return;
+    }
     this.loading = true;
     this.errorMessage = null;
-
-    this.authService.resetPassword(this.email, this.token, this.newPassword).subscribe({
-      next: () => {
+    this.auth.resetPassword(this.challengeId, this.code.trim(), this.newPassword).subscribe({
+      next: () => this.router.navigate(['/login'], { queryParams: { reset: 1 } }),
+      error: (error) => {
         this.loading = false;
-        alert('Password reset successful! You can now login.');
-        this.router.navigate(['/login']);
+        this.errorMessage = apiErrorMessage(error, 'Could not reset the password. Please try again.');
       },
-      error: (err) => {
-        this.loading = false;
-        this.errorMessage = err.error?.message || 'Failed to reset password.';
-      }
     });
   }
 
-  backToLogin(): void {
-    this.router.navigate(['/login']);
+  startOver(): void {
+    this.challengeId = null;
+    this.code = '';
+    this.newPassword = '';
+    this.confirmPassword = '';
+    this.infoMessage = null;
+    this.errorMessage = null;
   }
 }

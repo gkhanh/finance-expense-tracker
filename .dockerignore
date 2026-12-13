@@ -1,0 +1,20 @@
+# Build context for the Java service images (docker build ... . from the repo root).
+# Keep it small and free of secrets.
+.git
+.github
+.claude
+.idea
+.vscode
+**/.gradle
+**/build
+**/bin
+**/out
+**/.jqwik-database
+**/legacy-local-config
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+deploy
+docs
+web

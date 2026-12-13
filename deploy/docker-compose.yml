@@ -1,11 +1,12 @@
 # NeoBank local infrastructure.
 #
-#   cp deploy/.env.example deploy/.env        # once; then edit the passwords
-#   docker compose -f deploy/docker-compose.yml up -d
+#   sh deploy/scripts/generate-dev-secrets.sh   # once: deploy/.env + JWT signing key
+#   docker compose -f deploy/docker-compose.yml up -d                            # infrastructure only
+#   docker compose -f deploy/docker-compose.yml --profile app up -d --build      # + the application
 #   docker compose -f deploy/docker-compose.yml ps    # everything should be "healthy"
 #
-# Host ports bind to 127.0.0.1 only, so the databases are never exposed to the network.
-# Application services are added under the "app" profile from M1 onwards.
+# Host ports bind to 127.0.0.1 only, so nothing is exposed to the network. With the app
+# profile, open http://localhost:8080 (emails: http://localhost:8025).
 name: neobank
 
 services:
@@ -116,7 +117,86 @@ services:
       timeout: 3s
       retries: 10
 
+  # ---------------- Application (profile "app") ----------------
+
+  identity-service:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: services/identity-service/Dockerfile
+    image: neobank/identity-service:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    environment:
+      IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity
+      IDENTITY_DB_USER: identity_app
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?set IDENTITY_DB_PASSWORD in deploy/.env}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_PRIVATE_KEY_LOCATION: /run/secrets/jwt_private_key
+      # Blank values stop the service at startup with a clear message (validated config).
+      OTP_PEPPER: ${OTP_PEPPER:-}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-NeoBank <no-reply@neobank.local>}
+    secrets:
+      - jwt_private_key
+    volumes:
+      - identity-avatars:/app/data/avatars
+    ports:
+      # Direct access for debugging only; the browser goes through the web container.
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      # The image has no curl; bash can speak HTTP over /dev/tcp.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  # Nginx: serves the Angular app and routes /api to the services (the only public entry point).
+  web:
+    profiles: ["app"]
+    build:
+      context: ../web
+    image: neobank/web:local
+    restart: unless-stopped
+    depends_on:
+      identity-service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+
+secrets:
+  jwt_private_key:
+    file: ./secrets/jwt-private.pem
+
 volumes:
   postgres-data:
   kafka-data:
   redis-data:
+  identity-avatars:

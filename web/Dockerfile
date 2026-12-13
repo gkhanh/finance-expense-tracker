@@ -1,14 +1,18 @@
-# Stage 1: Build the Angular app
-FROM node:20-alpine as build
+# syntax=docker/dockerfile:1
+# NeoBank web app: Angular build served by Nginx, which also routes /api to the services.
+
+# ---- Build ----
+FROM node:24-alpine AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+# npm ci installs exactly what package-lock.json says (reproducible builds).
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# Stage 2: Serve with Nginx
-FROM nginx:alpine
+# ---- Serve ----
+FROM nginx:1.30-alpine
 COPY --from=build /app/dist/finance_tracker_client/browser /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/*.inc /etc/nginx/snippets/
 EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]

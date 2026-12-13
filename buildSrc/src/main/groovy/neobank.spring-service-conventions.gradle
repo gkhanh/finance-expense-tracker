@@ -19,3 +19,12 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+// One runnable jar with a fixed name, so Dockerfiles do not depend on the version.
+tasks.named('bootJar') {
+    archiveFileName = 'app.jar'
+}
+// The plain (non-runnable) jar is not used by anything.
+tasks.named('jar') {
+    enabled = false
+}
