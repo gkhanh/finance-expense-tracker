@@ -1,227 +1,163 @@
-import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms'; 
-import { CommonModule } from '@angular/common'; 
-import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth';
-import { SocialAuthService, GoogleLoginProvider, SocialUser, GoogleSigninButtonModule } from '@abacritt/angularx-social-login';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { GoogleSigninButtonModule, SocialAuthService, SocialUser } from '@abacritt/angularx-social-login';
+import QRCode from 'qrcode';
+import { Observable } from 'rxjs';
+import { AuthService, ChallengeResponse, MfaMethod } from '../../services/auth';
+import { AuthConfigService } from '../../services/auth-config';
+import { apiErrorCode, apiErrorMessage } from '../../services/api-error';
 
+type Step = 'credentials' | 'setup' | 'verify';
+
+/**
+ * Sign-in in two steps. Step 1 (password or Google) returns a challenge; step 2 completes it
+ * with a TOTP code or an emailed code. Only the challenge id links the two steps.
+ */
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CommonModule, GoogleSigninButtonModule], 
+  imports: [FormsModule, RouterModule, GoogleSigninButtonModule],
   templateUrl: './login.html',
-  styleUrls: ['./login.css']
+  styleUrls: ['./login.css'],
 })
 export class LoginComponent implements OnInit {
-  username = ''; 
-  password = ''; 
-  twoFactorCode = '';
-  loginStep: 'credentials' | 'setup' | 'verify' = 'credentials';
-  setupData: any = null;
-  qrCodeUrl = '';
-  showSecret = false;  // Keep original property
-  useEmailOtp = false;  // New property for email OTP
-  emailOtpSent = false;  // New property
-  emailOtpMessage = '';  // New property
-  
-  errorMessage: string | null = null;
-  loading = false;
+  private readonly auth = inject(AuthService);
+  private readonly authConfig = inject(AuthConfigService);
+  private readonly socialAuth = inject(SocialAuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(
-    private authService: AuthService, 
-    private router: Router,
-    private socialAuthService: SocialAuthService
-  ) { }
+  login = '';
+  password = '';
+  code = '';
+
+  step: Step = 'credentials';
+  method: MfaMethod = 'TOTP';
+  challenge: ChallengeResponse | null = null;
+  /** QR code of the otpauth URL, rendered in the browser: the TOTP secret never leaves the page. */
+  qrCode: string | null = null;
+  showSecret = false;
+
+  googleEnabled = false;
+  loading = false;
+  errorMessage: string | null = null;
+  infoMessage: string | null = null;
 
   ngOnInit(): void {
-    if (this.authService.isLoggedIn()) {
-      this.router.navigate(['/dashboard']);
-      return;
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('registered')) {
+      this.infoMessage = 'Account created. Sign in to set up two-factor authentication.';
+    } else if (params.has('reset')) {
+      this.infoMessage = 'Password changed. Please sign in again.';
     }
-
-    // Subscribe to social auth state
-    this.socialAuthService.authState.subscribe((user: SocialUser) => {
-      if (user && user.idToken) {
-        this.handleGoogleLogin(user.idToken);
+    this.authConfig.load().then((config) => (this.googleEnabled = !!config.googleClientId));
+    this.socialAuth.authState.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user: SocialUser | null) => {
+      if (user?.idToken) {
+        this.startChallenge(this.auth.loginWithGoogle(user.idToken));
       }
     });
   }
 
   onLogin(): void {
-    this.errorMessage = null;
-    this.loading = true;
+    this.startChallenge(this.auth.login(this.login.trim(), this.password));
+  }
 
-    this.authService.login(this.username, this.password).subscribe({
+  sendEmailCode(): void {
+    if (!this.challenge) {
+      return;
+    }
+    this.loading = true;
+    this.errorMessage = null;
+    this.auth.sendEmailCode(this.challenge.challengeId).subscribe({
       next: (response) => {
         this.loading = false;
-        if (response.token) {
-           this.router.navigate(['/dashboard']); 
-        } else if (response.setup2fa) {
-           this.loginStep = 'setup';
-           this.setupData = response;
-           this.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(response.qrUrl!)}`;
-           this.useEmailOtp = false;
-           this.emailOtpSent = false;
-           this.emailOtpMessage = '';
-           this.twoFactorCode = '';
-        } else if (response.requires2fa) {
-           this.loginStep = 'verify';
-           this.useEmailOtp = false;
-           this.emailOtpSent = false;
-           this.emailOtpMessage = '';
-           this.twoFactorCode = '';
-        }
+        this.method = 'EMAIL';
+        this.code = '';
+        this.infoMessage = response.message;
       },
-      error: (error) => {
-        this.loading = false;
-        if (error.status === 401 || error.status === 400) {
-            // Check if the backend provided a specific message
-            this.errorMessage = error.error?.message || 'The email or password you entered is incorrect.';
-        } else if (error.status === 0) {
-            this.errorMessage = 'Unable to connect to server. Please check your internet connection.';
-        } else {
-            this.errorMessage = 'An unexpected error occurred. Please try again later.';
-        }
-      }
+      error: (error) => this.fail(error, 'Could not send the code. Please try again.'),
     });
   }
 
-  toggleSecret(): void {
-    this.showSecret = !this.showSecret;
+  useAuthenticator(): void {
+    this.method = 'TOTP';
+    this.code = '';
+    this.infoMessage = null;
+  }
+
+  onVerify(): void {
+    if (!this.challenge || !this.isValidCode()) {
+      this.errorMessage = 'Enter the 6-digit code.';
+      return;
+    }
+    this.loading = true;
+    this.errorMessage = null;
+    this.auth.verify(this.challenge.challengeId, this.method, this.code).subscribe({
+      next: () => this.router.navigate(['/dashboard']),
+      error: (error) => {
+        if (apiErrorCode(error) === 'invalid_challenge') {
+          this.restart('This sign-in attempt expired or used all its attempts. Please sign in again.');
+          return;
+        }
+        this.fail(error, 'The code is not correct.');
+        this.code = '';
+      },
+    });
   }
 
   onCodeInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    // Remove any non-digit characters
-    let value = input.value.replace(/\D/g, '');
-    // Limit to 6 digits
-    value = value.slice(0, 6);
-    this.twoFactorCode = value;
-    input.value = value;
-    
-    // Clear error message when user starts typing
-    if (this.errorMessage && value.length > 0) {
+    this.code = input.value.replace(/\D/g, '').slice(0, 6);
+    input.value = this.code;
+    if (this.code.length > 0) {
       this.errorMessage = null;
     }
   }
 
   isValidCode(): boolean {
-    return /^\d{6}$/.test(this.twoFactorCode);
+    return /^\d{6}$/.test(this.code);
   }
 
-  sendEmailOtp(): void {
+  restart(message: string | null = null): void {
+    this.step = 'credentials';
+    this.challenge = null;
+    this.qrCode = null;
+    this.code = '';
+    this.loading = false;
+    this.errorMessage = message;
+    this.infoMessage = null;
+  }
+
+  private startChallenge(request: Observable<ChallengeResponse>): void {
     this.loading = true;
     this.errorMessage = null;
-    this.emailOtpMessage = '';
-
-    this.authService.send2FAEmailOtp(this.username).subscribe({
-      next: (response) => {
-        this.loading = false;
-        this.useEmailOtp = true;
-        this.emailOtpSent = true;
-        this.emailOtpMessage = response.message || 'An email with OTP code has been sent to your email address.';
-      },
-      error: (error) => {
-        this.loading = false;
-        if (error.status === 400) {
-          this.errorMessage = error.error?.message || 'Failed to send email OTP. Please try again.';
-        } else if (error.status === 0) {
-          this.errorMessage = 'Unable to connect to server. Please check your internet connection.';
-        } else {
-          this.errorMessage = 'Failed to send email OTP. Please try again later.';
+    this.infoMessage = null;
+    request.subscribe({
+      next: (challenge) => {
+        this.password = ''; // not needed any more; do not keep it in memory
+        this.challenge = challenge;
+        this.method = 'TOTP';
+        this.code = '';
+        this.step = challenge.status === 'MFA_SETUP_REQUIRED' ? 'setup' : 'verify';
+        if (challenge.otpauthUrl) {
+          this.renderQrCode(challenge.otpauthUrl);
         }
-      }
+        this.loading = false;
+      },
+      error: (error) => this.fail(error, 'Sign-in failed. Please try again.'),
     });
   }
 
-  onVerify2fa(): void {
-      // Validate code format before sending
-      if (!this.isValidCode()) {
-          this.errorMessage = this.useEmailOtp 
-            ? 'Please enter a valid 6-digit code from your email.' 
-            : 'Please enter a valid 6-digit code from your authenticator app.';
-          return;
-      }
-
-      this.loading = true;
-      this.errorMessage = null;
-      
-      // Pass useEmailOtp flag - defaults to false for existing flow
-      const verify$ = this.password ? 
-        this.authService.verify2fa(this.username, this.twoFactorCode, this.password, this.useEmailOtp) :
-        this.authService.verify2faOAuth(this.username, this.twoFactorCode, this.useEmailOtp);
-
-      verify$.subscribe({
-          next: (response) => {
-              this.loading = false;
-              if (response.token) {
-                  this.router.navigate(['/dashboard']);
-              }
-          },
-          error: (error) => {
-              this.loading = false;
-              if (error.status === 401 || error.status === 400) {
-                  this.errorMessage = error.error?.message || 'Invalid code. Please try again.';
-              } else if (error.status === 0) {
-                  this.errorMessage = 'Unable to connect to server. Please check your internet connection.';
-              } else {
-                  this.errorMessage = 'An unexpected error occurred. Please try again later.';
-              }
-          }
-      });
+  private async renderQrCode(otpauthUrl: string): Promise<void> {
+    const svg = await QRCode.toString(otpauthUrl, { type: 'svg', margin: 1, width: 200 });
+    this.qrCode = 'data:image/svg+xml;base64,' + btoa(svg);
   }
 
-  handleGoogleLogin(idToken: string): void {
-    this.loading = true;
-    this.authService.loginWithGoogle(idToken).subscribe({
-      next: (response) => {
-        this.loading = false;
-        if (response.token) {
-           this.router.navigate(['/dashboard']);
-        } else if (response.setup2fa) {
-           this.username = response.username!; // Store username for step 2
-           this.password = ''; // Clear password for oauth flow
-           this.loginStep = 'setup';
-           this.setupData = response;
-           this.qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(response.qrUrl!)}`;
-           this.useEmailOtp = false;
-           this.emailOtpSent = false;
-           this.emailOtpMessage = '';
-           this.twoFactorCode = '';
-        } else if (response.requires2fa) {
-           this.username = response.username!; // Store username for step 3
-           this.password = ''; // Clear password for oauth flow
-           this.loginStep = 'verify';
-           this.useEmailOtp = false;
-           this.emailOtpSent = false;
-           this.emailOtpMessage = '';
-           this.twoFactorCode = '';
-        }
-      },
-      error: (error) => {
-        this.loading = false;
-        if (error.error && error.error.message) {
-          this.errorMessage = error.error.message;
-        } else {
-          this.errorMessage = 'Google Login Failed. Please try again.';
-        }
-      }
-    });
-  }
-
-  goToRegister(): void {
-    this.router.navigate(['/register']);
-  }
-
-  socialLogin(provider: string): void {
-    if (provider === 'Google') {
-      this.socialAuthService.signIn(GoogleLoginProvider.PROVIDER_ID);
-    } else {
-      alert(`${provider} login is not yet configured.`);
-    }
-  }
-
-  forgotPassword(): void {
-    this.router.navigate(['/forgot-password']);
+  private fail(error: unknown, fallback: string): void {
+    this.loading = false;
+    this.errorMessage = apiErrorMessage(error, fallback);
   }
 }

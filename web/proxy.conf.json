@@ -1,0 +1,11 @@
+{
+  "/api": {
+    "target": "http://localhost:8081",
+    "secure": false,
+    "logLevel": "warn"
+  },
+  "/.well-known": {
+    "target": "http://localhost:8081",
+    "secure": false
+  }
+}

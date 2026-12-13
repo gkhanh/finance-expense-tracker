@@ -1,88 +1,78 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { UserService } from '../../services/user.service';
+import { Component, inject } from '@angular/core';
 import { AuthService } from '../../services/auth';
-import { Router } from '@angular/router';
+import { apiErrorMessage } from '../../services/api-error';
+import { UserService } from '../../services/user.service';
 import { SidebarComponent } from '../shared/sidebar';
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, SidebarComponent],
+  imports: [SidebarComponent],
   templateUrl: './settings.html',
-  styleUrls: ['./settings.css']
+  styleUrls: ['./settings.css'],
 })
 export class SettingsComponent {
+  private readonly auth = inject(AuthService);
+  private readonly users = inject(UserService);
+
+  readonly user = this.auth.user;
   selectedFile: File | null = null;
   message = '';
   error = '';
+  busy = false;
 
-  constructor(
-    private userService: UserService, 
-    private authService: AuthService,
-    private router: Router
-  ) {}
-
-  onFileSelected(event: any) {
-      if (event.target.files && event.target.files[0]) {
-          this.selectedFile = event.target.files[0];
-      }
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedFile = input.files?.[0] ?? null;
+    this.message = '';
+    this.error = '';
+    // A quick check for the user's sake; the server checks the real content and size again.
+    if (this.selectedFile && this.selectedFile.size > MAX_AVATAR_BYTES) {
+      this.error = 'The image must be 2 MB or smaller.';
+      this.selectedFile = null;
+    }
   }
 
-  updateAvatar() {
+  uploadAvatar(): void {
     if (!this.selectedFile) {
-        this.error = 'Please select a file first.';
-        return;
+      return;
     }
-    
-    this.userService.updateAvatar(this.selectedFile).subscribe({
-      next: (res) => {
-          this.message = 'Avatar updated successfully';
-          this.error = '';
-          this.selectedFile = null;
-          
-          // Delay reload so user can read message
-          setTimeout(() => {
-             location.reload(); 
-          }, 1500);
+    this.busy = true;
+    this.users.uploadAvatar(this.selectedFile).subscribe({
+      next: (profile) => {
+        this.user.set(profile);
+        this.done('Avatar updated.');
+        this.selectedFile = null;
       },
-      error: (err) => {
-          this.error = 'Failed to update avatar';
-          this.message = '';
-      }
+      error: (error) => this.failed(error, 'Could not update the avatar.'),
     });
   }
 
-  removeAvatar() {
-    if (confirm('Are you sure you want to remove your avatar?')) {
-        this.userService.deleteAvatar().subscribe({
-            next: (res) => {
-                this.message = 'Avatar removed successfully';
-                this.error = '';
-                // Delay reload so user can read message
-                setTimeout(() => {
-                    location.reload(); 
-                }, 1500);
-            },
-            error: (err) => {
-                this.error = 'Failed to remove avatar';
-                this.message = '';
-            }
-        });
-    }
+  removeAvatar(): void {
+    this.busy = true;
+    this.users.removeAvatar().subscribe({
+      next: () => {
+        const current = this.user();
+        if (current) {
+          this.user.set({ ...current, avatarUrl: null });
+        }
+        this.done('Avatar removed.');
+      },
+      error: (error) => this.failed(error, 'Could not remove the avatar.'),
+    });
   }
 
-  deleteAccount() {
-    if(confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-        this.userService.deleteAccount().subscribe({
-            next: () => {
-                alert('Account deleted.');
-                this.authService.logout();
-                this.router.navigate(['/login']);
-            },
-            error: (err) => this.error = 'Failed to delete account'
-        });
-    }
+  private done(message: string): void {
+    this.busy = false;
+    this.message = message;
+    this.error = '';
+  }
+
+  private failed(error: unknown, fallback: string): void {
+    this.busy = false;
+    this.message = '';
+    this.error = apiErrorMessage(error, fallback);
   }
 }

@@ -1,17 +1,25 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { apiErrorMessage } from '../../services/api-error';
+
+/** Same rule as the server: 10-72 characters with a digit, a lowercase, an uppercase and a symbol. */
+export const PASSWORD_POLICY = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{10,72}$/;
+export const PASSWORD_POLICY_MESSAGE =
+  'Use 10 to 72 characters with a digit, a lowercase letter, an uppercase letter and a symbol.';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, CommonModule],
+  imports: [FormsModule, RouterModule],
   templateUrl: './register.html',
-  styleUrls: ['./register.css']
+  styleUrls: ['./register.css'],
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
   username = '';
   email = '';
   password = '';
@@ -19,43 +27,23 @@ export class RegisterComponent implements OnInit {
   errorMessage: string | null = null;
   loading = false;
 
-  constructor(private authService: AuthService, private router: Router) { }
-
-  ngOnInit(): void {
-    if (this.authService.isLoggedIn()) {
-      this.router.navigate(['/dashboard']);
-    }
-  }
-
   onRegister(): void {
     if (this.password !== this.confirmPassword) {
-      this.errorMessage = 'Passwords do not match.';
+      this.errorMessage = 'The passwords do not match.';
       return;
     }
-
-    const passwordRegex = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!]).{10,}$/;
-    if (!passwordRegex.test(this.password)) {
-      this.errorMessage = 'Password must be at least 10 characters long and contain at least one digit, one lowercase letter, one uppercase letter, and one special character.';
+    if (!PASSWORD_POLICY.test(this.password)) {
+      this.errorMessage = PASSWORD_POLICY_MESSAGE;
       return;
     }
-
     this.errorMessage = null;
     this.loading = true;
-
-    this.authService.register(this.username, this.password, this.email).subscribe({
-      next: () => {
-        this.loading = false;
-        alert('Registration successful! Please login.');
-        this.router.navigate(['/login']);
-      },
+    this.auth.register(this.username.trim(), this.email.trim(), this.password).subscribe({
+      next: () => this.router.navigate(['/login'], { queryParams: { registered: 1 } }),
       error: (error) => {
         this.loading = false;
-        this.errorMessage = error.error?.message || 'Registration failed. Please try again.';
-      }
+        this.errorMessage = apiErrorMessage(error, 'Registration failed. Please try again.');
+      },
     });
-  }
-
-  goToLogin(): void {
-    this.router.navigate(['/login']);
   }
 }

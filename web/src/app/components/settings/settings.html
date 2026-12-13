@@ -1,42 +1,47 @@
 <div class="dashboard-wrapper">
-    <app-sidebar></app-sidebar>
-    <main class="main-content">
-        <header class="top-bar">
-            <h1>Settings</h1>
-        </header>
+  <app-sidebar></app-sidebar>
+  <main class="main-content">
+    <header class="top-bar">
+      <h1>Settings</h1>
+    </header>
 
-        <div class="settings-container">
-            <div *ngIf="message" class="alert success">{{ message }}</div>
-            <div *ngIf="error" class="alert error">{{ error }}</div>
+    <div class="settings-container">
+      @if (message) {
+        <div class="alert success">{{ message }}</div>
+      }
+      @if (error) {
+        <div class="alert error">{{ error }}</div>
+      }
 
-            <div class="card settings-card">
-                <h2>Avatar Setup</h2>
-                <div class="form-group file-upload-group">
-                    <label>Upload Avatar Image</label>
-                    <div class="custom-file-input">
-                        <input type="file" id="file" (change)="onFileSelected($event)" accept="image/*">
-                        <label for="file" class="file-label">
-                            <span *ngIf="!selectedFile">Choose File...</span>
-                            <span *ngIf="selectedFile">{{ selectedFile.name }}</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="avatar-actions">
-                    <button (click)="updateAvatar()" class="btn-primary" [disabled]="!selectedFile">Update Avatar</button>
-                    <button (click)="removeAvatar()" class="btn-secondary">Remove Current Avatar</button>
-                </div>
-            </div>
-
-            <div class="card settings-card danger-zone">
-                <div class="danger-header">
-                    <h2>Danger Zone</h2>
-                    <p>Permanently delete your account and all of your content.</p>
-                </div>
-                <div class="danger-action">
-                    <p class="warning-text">This action is not reversible. Please be certain.</p>
-                    <button (click)="deleteAccount()" class="btn-danger">Delete Account</button>
-                </div>
-            </div>
+      <div class="card settings-card">
+        <h2>Avatar</h2>
+        <div class="form-group file-upload-group">
+          <label for="file">PNG, JPEG or WebP, up to 2 MB</label>
+          <div class="custom-file-input">
+            <input type="file" id="file" (change)="onFileSelected($event)" accept="image/png,image/jpeg,image/webp" />
+            <label for="file" class="file-label">
+              <span>{{ selectedFile ? selectedFile.name : 'Choose a file...' }}</span>
+            </label>
+          </div>
         </div>
-    </main>
+        <div class="avatar-actions">
+          <button (click)="uploadAvatar()" class="btn-primary" [disabled]="!selectedFile || busy">Upload</button>
+          @if (user()?.avatarUrl) {
+            <button (click)="removeAvatar()" class="btn-secondary" [disabled]="busy">Remove current avatar</button>
+          }
+        </div>
+      </div>
+
+      <div class="card settings-card">
+        <h2>Security</h2>
+        <p class="warning-text">
+          Two-factor authentication is {{ user()?.twoFactorEnabled ? 'on' : 'off' }}.
+          Every sign-in asks for a code from your authenticator app or your email.
+        </p>
+        <p class="warning-text">
+          To change your password, sign out and use "Forgot password?". All your devices are signed out after a reset.
+        </p>
+      </div>
+    </div>
+  </main>
 </div>
