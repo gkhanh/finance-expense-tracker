@@ -1,7 +1,8 @@
+/**
+ * The API is always reached on the same origin as the app: through Nginx in Docker and in
+ * production, and through the dev-server proxy (proxy.conf.json) with `ng serve`. Same origin
+ * means no CORS, and the refresh cookie (SameSite=Strict) is sent by the browser.
+ */
 export const API_CONFIG = {
-    // If we are on port 4200 (Angular Dev Server), go directly to backend port 8080.
-    // Otherwise (Docker/Production on port 80/443), use relative path so Nginx proxies it.
-    apiUrl: window.location.port === '4200' 
-        ? 'http://localhost:8080/api' 
-        : '/api'
+  apiUrl: '/api',
 };

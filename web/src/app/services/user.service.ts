@@ -1,31 +1,26 @@
-import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_CONFIG } from '../config';
+import { UserProfile } from './auth';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class UserService {
-  private apiUrl = API_CONFIG.apiUrl;
+  private readonly api = API_CONFIG.apiUrl;
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) {}
 
-  updateAvatar(file: File): Observable<any> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post(`${this.apiUrl}/users/avatar`, formData);
+  getCurrentUser(): Observable<UserProfile> {
+    return this.http.get<UserProfile>(`${this.api}/users/me`);
   }
 
-  deleteAvatar(): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/users/avatar`);
+  uploadAvatar(file: File): Observable<UserProfile> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.put<UserProfile>(`${this.api}/users/me/avatar`, form);
   }
 
-  getCurrentUser(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/users/me`);
-  }
-
-  deleteAccount(): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/users/me`);
+  removeAvatar(): Observable<void> {
+    return this.http.delete<void>(`${this.api}/users/me/avatar`);
   }
 }
