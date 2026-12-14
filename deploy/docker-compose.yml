@@ -198,8 +198,11 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       # Tokens are verified locally with identity-service's public keys (fetched once, cached).
       IDENTITY_JWKS_URI: http://identity-service:8081/.well-known/jwks.json
-      # Demo money until deposits exist (M3). Set SANDBOX_ENABLED=false in deploy/.env to hide it.
+      # Demo money (top-up, simulated bank transfer). SANDBOX_ENABLED=false in deploy/.env hides it.
       SANDBOX_ENABLED: ${SANDBOX_ENABLED:-true}
+      BANK_BASE_URL: http://bank-simulator:8083
+      BANK_API_KEY: ${BANK_API_KEY:?set BANK_API_KEY in deploy/.env}
+      BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?set BANK_WEBHOOK_SECRET in deploy/.env}
     ports:
       - "127.0.0.1:8082:8082"
     healthcheck:
@@ -216,6 +219,44 @@ services:
       resources:
         limits:
           memory: 768m
+
+  # The partner bank: virtual accounts, payouts, signed webhooks to banking-core, chaos settings.
+  # Internal only: Nginx does not route to it, and banking-core's /webhooks/bank is not public.
+  bank-simulator:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: services/bank-simulator/Dockerfile
+    image: finance-tracker/bank-simulator:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      BANKSIM_DB_URL: jdbc:postgresql://postgres:5432/banksim
+      BANKSIM_DB_USER: banksim_app
+      BANKSIM_DB_PASSWORD: ${BANKSIM_DB_PASSWORD:?set BANKSIM_DB_PASSWORD in deploy/.env}
+      BANK_API_KEY: ${BANK_API_KEY:?set BANK_API_KEY in deploy/.env}
+      BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?set BANK_WEBHOOK_SECRET in deploy/.env}
+      BANK_WEBHOOK_URL: http://banking-core:8082/webhooks/bank
+      BANK_CHAOS_PAYOUT_FAILURE_RATE: ${BANK_CHAOS_PAYOUT_FAILURE_RATE:-0.0}
+      BANK_CHAOS_SETTLE_DELAY_MS: ${BANK_CHAOS_SETTLE_DELAY_MS:-2000}
+    ports:
+      - "127.0.0.1:8083:8083"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8083 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
 
   # Nginx: serves the Angular app and routes /api to the services (the only public entry point).
   web:
