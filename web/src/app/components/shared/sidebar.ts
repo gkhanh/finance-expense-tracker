@@ -13,6 +13,8 @@ import { AuthService } from '../../services/auth';
       <ul>
         <li routerLink="/dashboard" routerLinkActive="active">Overview</li>
         <li routerLink="/send" routerLinkActive="active">Send money</li>
+        <li routerLink="/deposit" routerLinkActive="active">Add money</li>
+        <li routerLink="/withdraw" routerLinkActive="active">Withdraw</li>
         <li routerLink="/history" routerLinkActive="active">History</li>
         <li routerLink="/settings" routerLinkActive="active">Settings</li>
         <li (click)="onLogout()" class="logout-item">Sign out</li>

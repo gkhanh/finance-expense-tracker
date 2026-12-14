@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { DashboardComponent } from './components/dashboard/dashboard';
+import { DepositComponent } from './components/deposit/deposit';
+import { WithdrawComponent } from './components/withdraw/withdraw';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password';
 import { HistoryComponent } from './components/history/history';
 import { LoginComponent } from './components/login/login';
@@ -16,6 +18,8 @@ export const routes: Routes = [
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'send', component: SendMoneyComponent, canActivate: [authGuard] },
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
+  { path: 'deposit', component: DepositComponent, canActivate: [authGuard] },
+  { path: 'withdraw', component: WithdrawComponent, canActivate: [authGuard] },
   { path: 'settings', component: SettingsComponent, canActivate: [authGuard] },
 
   { path: '', redirectTo: '/dashboard', pathMatch: 'full' },

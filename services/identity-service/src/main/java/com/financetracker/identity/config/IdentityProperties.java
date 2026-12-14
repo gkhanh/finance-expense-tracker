@@ -58,7 +58,8 @@ public record IdentityProperties(
             @Valid @NotNull Limit otpSendPerIp,
             @Valid @NotNull Limit registerPerIp,
             @Valid @NotNull Limit passwordForgotPerIp,
-            @Valid @NotNull Limit passwordForgotPerAccount) {}
+            @Valid @NotNull Limit passwordForgotPerAccount,
+            @Valid @NotNull Limit stepUpPerAccount) {}
 
     /** At most {@code max} attempts per {@code window}. */
     public record Limit(@Min(1) int max, @NotNull Duration window) {}

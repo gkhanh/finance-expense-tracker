@@ -1,0 +1,53 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Add money</h1>
+        <p>Transfer from any bank account to your personal account number.</p>
+      </div>
+    </header>
+
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+
+    <section class="card send-card">
+      <h3>Your account number</h3>
+      @if (account) {
+        <p class="balance account-number">{{ account.accountNumber }}</p>
+        <p class="hint">{{ account.bankName }} · money sent here arrives in your wallet.</p>
+        <div class="actions">
+          <button class="btn-secondary" type="button" (click)="copy()">{{ copied ? 'Copied' : 'Copy number' }}</button>
+        </div>
+      } @else if (!error) {
+        <p class="empty">Loading…</p>
+      }
+    </section>
+
+    @if (sandbox?.enabled && account) {
+      <section class="card send-card">
+        <h3>Demo: receive a bank transfer</h3>
+        <p class="hint">The bank simulator sends a transfer to your number, exactly like a real bank would.</p>
+        @if (notice) {
+          <div class="alert success" role="status">{{ notice }}</div>
+        }
+        <form (ngSubmit)="simulateTransfer()">
+          <div class="form-group">
+            <label for="amount">Amount (₫)</label>
+            <input id="amount" name="amount" type="number" min="1" step="1" [(ngModel)]="amount" required />
+          </div>
+          <div class="actions">
+            <button class="btn-primary" type="submit" [disabled]="busy || !amount">
+              {{ busy ? 'Sending…' : 'Send me a transfer' }}
+            </button>
+          </div>
+        </form>
+        @if (balance !== null) {
+          <p class="hint">Wallet balance: {{ formatVnd(balance) }}</p>
+        }
+      </section>
+    }
+  </main>
+</div>

@@ -43,6 +43,8 @@ set_secret BANKSIM_DB_PASSWORD "$(openssl rand -hex 24)"
 set_secret REDIS_PASSWORD "$(openssl rand -hex 24)"
 set_secret OTP_PEPPER "$(openssl rand -hex 32)"
 set_secret TOTP_ENCRYPTION_KEY "$(openssl rand -base64 32)"
+set_secret BANK_API_KEY "$(openssl rand -hex 24)"
+set_secret BANK_WEBHOOK_SECRET "$(openssl rand -hex 32)"
 chmod 600 "$ENV_FILE"
 
 mkdir -p "$SECRETS_DIR"

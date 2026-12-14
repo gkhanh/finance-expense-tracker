@@ -52,6 +52,8 @@ public class AuditLog {
         PASSWORD_RESET_REQUESTED,
         PASSWORD_RESET_FAILED,
         PASSWORD_RESET,
-        AVATAR_CHANGED
+        AVATAR_CHANGED,
+        STEP_UP_OK,
+        STEP_UP_FAILED
     }
 }

@@ -4,6 +4,34 @@ All notable changes per release. Format based on [Keep a Changelog](https://keep
 versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- bank-simulator (port 8083, Postgres `banksim`): virtual accounts, simulated incoming
+  transfers, payouts with idempotency keys (422 on a reused key), asynchronous settling, a
+  statement API, HMAC-signed webhooks retried with backoff, and runtime chaos (failure rate,
+  settle delay, response delay after commit, duplicate and shuffled webhooks).
+- banking-core `bank` module: bank client (ACCEPTED / REJECTED / UNKNOWN) and
+  `POST /webhooks/bank` with signature and timestamp checks and an inbox table.
+- Deposits: an account number per customer (`GET /api/deposits/account`), `deposit.received`
+  → `DEPOSIT` entry and `DepositReceived` event; unknown accounts kept as UNMATCHED;
+  sandbox `POST /api/sandbox/bank-transfer`.
+- Withdrawals: `POST /api/withdrawals` (Idempotency-Key, 10,000–50,000,000 ₫), money reserved
+  in transit, payout dispatcher (claim then call, key = withdrawal id, backoff), webhook
+  handling with conditional updates, reversal on failure, stuck-withdrawal job, events
+  `WithdrawalRequested` / `WithdrawalCompleted` / `WithdrawalFailed`;
+  `GET /api/withdrawals[/{id}]`.
+- identity: step-up `POST /api/users/me/step-up` (TOTP, replay-protected, 5 per 15 min) →
+  access token with a fresh `mfa_at`; withdrawals from 10,000,000 ₫ need it.
+- Web: Add money and Withdraw pages (step-up flow, recent withdrawals).
+- Compose service for the simulator, `BANK_API_KEY` / `BANK_WEBHOOK_SECRET` in the secrets
+  script; smoke test covers deposit, completed and failed withdrawal, step-up.
+- Tests: bank-simulator 9, identity 99, banking-core 82, web 38.
+- ADR-012, ADR-013, M3 learning notes.
+
+### Fixed
+- Nginx answered 502 after a service container was recreated (it kept the old IP); it now
+  re-resolves service names through Docker's DNS.
+- The web app no longer refreshes the session on a 401 that is an answer about the request
+  (a wrong step-up code).
 
 ## [0.3.0] – 2026-12-14 – M2 banking-core: ledger and P2P transfers
 ### Added

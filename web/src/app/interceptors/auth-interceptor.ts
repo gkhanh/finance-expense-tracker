@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { API_CONFIG } from '../config';
+import { apiErrorCode } from '../services/api-error';
 import { AuthService } from '../services/auth';
 
 /**
@@ -23,7 +24,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(withToken(req)).pipe(
     catchError((error: unknown) => {
-      const expired = error instanceof HttpErrorResponse && error.status === 401;
+      // A 401 with an API error code (e.g. invalid_code from step-up) is an answer about the
+      // request, not about the token: refreshing would not help and would retry a used code.
+      const expired = error instanceof HttpErrorResponse && error.status === 401 && !apiErrorCode(error);
       if (!expired || req.url.startsWith(`${API_CONFIG.apiUrl}/auth/`)) {
         return throwError(() => error);
       }

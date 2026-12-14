@@ -18,7 +18,9 @@ public record CoreProperties(
         @Valid @NotNull Security security,
         @Valid @NotNull Limits limits,
         @Valid @NotNull Sandbox sandbox,
-        @Valid @NotNull Kafka kafka) {
+        @Valid @NotNull Kafka kafka,
+        @Valid @NotNull Bank bank,
+        @Valid @NotNull Withdrawals withdrawals) {
 
     /** Where and how to verify identity-service's access tokens. */
     public record Security(@NotBlank String jwkSetUri, @NotBlank String issuer, @NotBlank String audience) {}
@@ -47,6 +49,40 @@ public record CoreProperties(
     public record Sandbox(boolean enabled, @Positive long maxTopUp) {
         public Money max() {
             return Money.vnd(maxTopUp);
+        }
+    }
+
+    /**
+     * The partner bank (bank-simulator locally).
+     *
+     * @param apiKey           sent as {@code Authorization: Bearer} on every call
+     * @param webhookSecret    HMAC key of the webhooks the bank sends us
+     * @param timeout          read timeout of a call; after it the answer is unknown, not "no"
+     * @param webhookTolerance how far a webhook's signed timestamp may be from our clock
+     */
+    public record Bank(@NotBlank String baseUrl, @NotBlank String apiKey, @NotBlank String webhookSecret,
+                       @NotNull Duration timeout, @NotNull Duration webhookTolerance) {}
+
+    /**
+     * Withdrawal rules (₫) and the background jobs that drive payouts.
+     *
+     * @param stepUpThreshold amounts from here on need a second factor proven within {@code stepUpMaxAge}
+     * @param jobsEnabled     the dispatcher and the stuck job; tests run them by hand instead
+     * @param stuckAfter      a SENT withdrawal older than this is checked with the bank
+     */
+    public record Withdrawals(@Positive long min, @Positive long max, @Positive long stepUpThreshold,
+                              @NotNull Duration stepUpMaxAge, boolean jobsEnabled,
+                              @Positive long dispatchIntervalMs, @NotNull Duration stuckAfter) {
+        public Money minAmount() {
+            return Money.vnd(min);
+        }
+
+        public Money maxAmount() {
+            return Money.vnd(max);
+        }
+
+        public Money stepUpAmount() {
+            return Money.vnd(stepUpThreshold);
         }
     }
 
