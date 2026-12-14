@@ -1,6 +1,6 @@
-package com.neobank.core.shared.security;
+package com.financetracker.core.shared.security;
 
-import com.neobank.core.shared.config.CoreProperties;
+import com.financetracker.core.shared.config.CoreProperties;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;

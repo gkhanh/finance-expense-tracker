@@ -1,4 +1,4 @@
-package com.neobank.core.shared.config;
+package com.financetracker.core.shared.config;
 
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;

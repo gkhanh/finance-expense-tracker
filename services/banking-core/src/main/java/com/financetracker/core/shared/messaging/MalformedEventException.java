@@ -1,4 +1,4 @@
-package com.neobank.core.shared.messaging;
+package com.financetracker.core.shared.messaging;
 
 /**
  * A message that can never be processed (not JSON, missing id or fields). Retrying cannot fix

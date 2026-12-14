@@ -1,4 +1,4 @@
-package com.neobank.core.shared.messaging;
+package com.financetracker.core.shared.messaging;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The standard envelope every NeoBank event is wrapped in by the producer's outbox:
+ * The standard envelope every Finance Tracker event is wrapped in by the producer's outbox:
  * {@code {eventId, eventType, occurredAt, payload}}, with {@code eventId} and {@code eventType}
  * also in Kafka headers.
  *

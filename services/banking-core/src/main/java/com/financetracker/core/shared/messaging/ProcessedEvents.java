@@ -1,6 +1,6 @@
-package com.neobank.core.shared.messaging;
+package com.financetracker.core.shared.messaging;
 
-import com.neobank.core.shared.web.Db;
+import com.financetracker.core.shared.web.Db;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;

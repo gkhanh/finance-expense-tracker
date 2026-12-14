@@ -1,6 +1,6 @@
-package com.neobank.core.shared.idempotency;
+package com.financetracker.core.shared.idempotency;
 
-import com.neobank.core.shared.web.Db;
+import com.financetracker.core.shared.web.Db;
 import java.time.Clock;
 import java.time.Duration;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;

@@ -1,6 +1,6 @@
-package com.neobank.core.shared.messaging;
+package com.financetracker.core.shared.messaging;
 
-import com.neobank.core.shared.config.CoreProperties;
+import com.financetracker.core.shared.config.CoreProperties;
 import javax.sql.DataSource;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;

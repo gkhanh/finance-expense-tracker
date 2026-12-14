@@ -1,4 +1,4 @@
-package com.neobank.core.shared.web;
+package com.financetracker.core.shared.web;
 
 import org.springframework.http.HttpStatus;
 

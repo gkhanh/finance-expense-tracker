@@ -1,6 +1,6 @@
-package com.neobank.core.shared.config;
+package com.financetracker.core.shared.config;
 
-import com.neobank.money.Money;
+import com.financetracker.money.Money;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

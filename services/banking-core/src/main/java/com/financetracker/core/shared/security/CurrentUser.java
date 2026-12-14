@@ -1,4 +1,4 @@
-package com.neobank.core.shared.security;
+package com.financetracker.core.shared.security;
 
 import java.util.UUID;
 import org.springframework.security.oauth2.jwt.Jwt;

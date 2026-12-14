@@ -1,7 +1,7 @@
 // banking-core: accounts, double-entry ledger, P2P transfers (later deposits, withdrawals,
 // reconciliation). One deployable, split into Spring Modulith modules (see docs/design/M2.md).
 plugins {
-    id 'neobank.spring-service-conventions'
+    id 'financetracker.spring-service-conventions'
 }
 
 description = 'banking-core: accounts, ledger and transfers in one transactional boundary'

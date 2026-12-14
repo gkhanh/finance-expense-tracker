@@ -6,6 +6,6 @@
  * business rules and depends on no other module.
  */
 @ApplicationModule(type = ApplicationModule.Type.OPEN, displayName = "Shared infrastructure")
-package com.neobank.core.shared;
+package com.financetracker.core.shared;
 
 import org.springframework.modulith.ApplicationModule;

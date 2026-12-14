@@ -1,7 +1,7 @@
-package com.neobank.core.shared.idempotency;
+package com.financetracker.core.shared.idempotency;
 
-import com.neobank.core.shared.web.ApiException;
-import com.neobank.core.shared.web.Db;
+import com.financetracker.core.shared.web.ApiException;
+import com.financetracker.core.shared.web.Db;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
