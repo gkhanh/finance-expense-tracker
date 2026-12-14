@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth';
   imports: [RouterModule],
   template: `
     <nav class="sidebar">
-      <div class="logo">NEO<span>BANK</span></div>
+      <div class="logo">FINANCE<span>PRO</span></div>
       <ul>
         <li routerLink="/dashboard" routerLinkActive="active">Overview</li>
         <li routerLink="/settings" routerLinkActive="active">Settings</li>
