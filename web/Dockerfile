@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# NeoBank web app: Angular build served by Nginx, which also routes /api to the services.
+# Finance Tracker web app: Angular build served by Nginx, which also routes /api to the services.
 
 # ---- Build ----
 FROM node:24-alpine AS build

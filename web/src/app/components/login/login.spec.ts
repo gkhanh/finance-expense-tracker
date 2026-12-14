@@ -56,7 +56,7 @@ describe('LoginComponent', () => {
       status: 'MFA_SETUP_REQUIRED',
       challengeId: 'challenge-1',
       methods: ['TOTP', 'EMAIL'],
-      otpauthUrl: 'otpauth://totp/NeoBank%3Aalice?secret=JBSWY3DPEHPK3PXP&issuer=NeoBank',
+      otpauthUrl: 'otpauth://totp/Finance%20Tracker%3Aalice?secret=JBSWY3DPEHPK3PXP&issuer=Finance%20Tracker',
       totpSecret: 'JBSWY3DPEHPK3PXP',
     });
     await vi.waitFor(() => expect(component.qrCode).not.toBeNull());

@@ -4,7 +4,7 @@
 - **Deciders:** owner, with Claude as reviewer
 
 ## Context
-NeoBank must serve thousands of concurrent users, grow later, and look like something a team at
+Finance Tracker must serve thousands of concurrent users, grow later, and look like something a team at
 a large company would build. There are three common shapes:
 
 1. **One monolith**: one deployable, one database.
