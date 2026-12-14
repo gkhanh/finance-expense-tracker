@@ -1,4 +1,4 @@
-# NeoBank: Personal Banking System, Build Plan
+# Finance Tracker: Personal Banking System, Build Plan
 
 ## 1. Goal
 A production-style personal banking backend in the style of PayPal or Revolut. Customers hold a

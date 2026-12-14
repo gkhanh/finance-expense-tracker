@@ -17,10 +17,11 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'neobank'
+rootProject.name = 'finance-tracker'
 
 // Shared libraries
 include 'libs:common-money'
 
 // Services
 include 'services:identity-service'
+include 'services:banking-core'

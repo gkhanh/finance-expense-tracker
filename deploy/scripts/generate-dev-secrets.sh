@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Creates the secrets for running NeoBank locally with Docker Compose:
+# Creates the secrets for running Finance Tracker locally with Docker Compose:
 #   - deploy/.env (from .env.example) with random passwords and keys
 #   - deploy/secrets/jwt-private.pem, the RSA key that signs access tokens
 #

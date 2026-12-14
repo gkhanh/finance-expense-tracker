@@ -1,4 +1,4 @@
-# NeoBank local infrastructure.
+# Finance Tracker local infrastructure.
 #
 #   sh deploy/scripts/generate-dev-secrets.sh   # once: deploy/.env + JWT signing key
 #   docker compose -f deploy/docker-compose.yml up -d                            # infrastructure only
@@ -7,7 +7,7 @@
 #
 # Host ports bind to 127.0.0.1 only, so nothing is exposed to the network. With the app
 # profile, open http://localhost:8080 (emails: http://localhost:8025).
-name: neobank
+name: finance-tracker
 
 services:
   # One Postgres server, one database + one login role per service (database-per-service).
@@ -124,7 +124,7 @@ services:
     build:
       context: ..
       dockerfile: services/identity-service/Dockerfile
-    image: neobank/identity-service:local
+    image: finance-tracker/identity-service:local
     restart: unless-stopped
     depends_on:
       postgres:
@@ -154,7 +154,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
-      MAIL_FROM: ${MAIL_FROM:-NeoBank <no-reply@neobank.local>}
+      MAIL_FROM: ${MAIL_FROM:-Finance Tracker <no-reply@finance-tracker.local>}
     secrets:
       - jwt_private_key
     volumes:
@@ -178,15 +178,56 @@ services:
         limits:
           memory: 768m
 
+  # Accounts, ledger and transfers: everything that must be atomic with money (ADR-001).
+  banking-core:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: services/banking-core/Dockerfile
+    image: finance-tracker/banking-core:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      CORE_DB_URL: jdbc:postgresql://postgres:5432/core
+      CORE_DB_USER: core_app
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?set CORE_DB_PASSWORD in deploy/.env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # Tokens are verified locally with identity-service's public keys (fetched once, cached).
+      IDENTITY_JWKS_URI: http://identity-service:8081/.well-known/jwks.json
+      # Demo money until deposits exist (M3). Set SANDBOX_ENABLED=false in deploy/.env to hide it.
+      SANDBOX_ENABLED: ${SANDBOX_ENABLED:-true}
+    ports:
+      - "127.0.0.1:8082:8082"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8082 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
   # Nginx: serves the Angular app and routes /api to the services (the only public entry point).
   web:
     profiles: ["app"]
     build:
       context: ../web
-    image: neobank/web:local
+    image: finance-tracker/web:local
     restart: unless-stopped
     depends_on:
       identity-service:
+        condition: service_healthy
+      banking-core:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:80"

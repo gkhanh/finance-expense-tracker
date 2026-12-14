@@ -3,7 +3,7 @@
 - **Status:** Accepted (2026-12-13)
 
 ## Context
-The expense tracker stored everything in a single, standalone MongoDB. NeoBank's core operation
+The expense tracker stored everything in a single, standalone MongoDB. Finance Tracker's core operation
 is "move money between two accounts and record it", which needs:
 
 - **Multi-row atomicity**: debit, credit and journal entry commit together or not at all.

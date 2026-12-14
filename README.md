@@ -1,4 +1,4 @@
-# NeoBank
+# Finance Tracker
 
 A personal banking system in the style of PayPal or Revolut, built step by step as a
 learning project in Java, system design and fintech engineering. Customers hold a VND wallet,
@@ -30,8 +30,8 @@ Why it is split this way: [ADR-001](docs/adr/001-split-services-by-consistency-b
 |---|---|---|
 | M0 Foundation: build, `Money`, infra, CI | 0.1 | ✅ Done |
 | M1 identity-service on Postgres, security fixes | 0.2 | ✅ Done |
-| M2 Accounts, ledger, P2P transfers | 0.3 | Next |
-| M3 Deposits and withdrawals via the bank simulator | 0.4 | Planned |
+| M2 Accounts, ledger, P2P transfers | 0.3 | ✅ Done |
+| M3 Deposits and withdrawals via the bank simulator | 0.4 | Next |
 | M4 Notifications, reconciliation, back office | 0.5 | Planned |
 | M5 Hardening and EC2 deployment | 0.6 | Planned |
 | M6 Scale test (ALB + Auto Scaling + RDS) and interview pack | 1.0 | Planned |
@@ -45,18 +45,20 @@ Requirements: JDK 25, Docker, Node 24 (for the web app).
 deploy/scripts/generate-dev-secrets.sh                 # creates deploy/.env and a JWT signing key
 ./gradlew build                                        # builds and tests everything (Docker must run)
 
-# the whole app: infrastructure + identity-service + web behind Nginx
+# the whole app: infrastructure + identity-service + banking-core + web behind Nginx
 docker compose -f deploy/docker-compose.yml --profile app up -d --build --wait
 python3 deploy/scripts/smoke-test.py                   # end-to-end check through Nginx
 ```
 Without `--profile app`, Compose starts only the infrastructure (for running services from
 the IDE). Google sign-in and real email need `GOOGLE_CLIENT_ID` and `MAIL_*` in `deploy/.env`;
-without them, the Google button is hidden and emails land in Mailpit.
+without them, the Google button is hidden and emails land in Mailpit. Locally the dashboard
+has a demo top-up button (`SANDBOX_ENABLED=true`) until real deposits arrive in M3.
 
 | Tool | Address |
 |---|---|
 | Web app (through Nginx) | http://localhost:8080 |
 | identity-service (direct) | http://localhost:8081 |
+| banking-core (direct) | http://localhost:8082 |
 | Postgres | `localhost:5432` (databases `identity`, `core`, `notification`, `banksim`) |
 | Kafka | `localhost:29092` |
 | Redis | `localhost:6379` |
@@ -75,8 +77,10 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
 - [01 – The problem](docs/01-problem.md) and [02 – Money flow and the ledger](docs/02-money-flow.md)
 - [Architecture decisions](docs/adr/README.md)
 - Per milestone: what was built, why, failure scenarios, interview Q&A, rebuild steps:
-  [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md)
+  [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md) · [M2](docs/learn/M2.md)
+- The commit history tells the same story: `git log --reverse --first-parent dev` lists one
+  merge per feature, and each commit message explains why the change was made.
 
 ## History
-This repository started as a Finance & Expense Tracker (Spring Boot + MongoDB + Angular). That
+Finance Tracker started as a personal expense tracker (Spring Boot + MongoDB + Angular). That
 version is preserved at tag `v1-expense-tracker`.
