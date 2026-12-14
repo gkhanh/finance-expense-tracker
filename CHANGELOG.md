@@ -4,6 +4,28 @@ All notable changes per release. Format based on [Keep a Changelog](https://keep
 versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- banking-core (Spring Boot 4 + Spring Modulith, Postgres `core`): modules `ledger`,
+  `customer`, `transfer`, `sandbox` and an open `shared` module; `ModulithStructureTest`.
+- Double-entry ledger: append-only entries and postings (triggers), a deferred trigger that
+  checks every entry sums to zero at commit, cached wallet balances with `CHECK (balance >= 0)`,
+  running balances, uncached system accounts.
+- Wallet opened from `UserRegistered` (idempotent consumer, tolerant reader, retry with
+  backoff, DLQ); local customer projection and exact-username lookup.
+- P2P transfers: `POST /api/transfers` with `Idempotency-Key`, wallet locks in id order,
+  per-transfer and daily limits (Vietnam calendar day), `TransferCompleted` through the
+  outbox to `banking.events`; `GET /api/transfers/{id}` for the two parties only.
+- `GET /api/accounts/me`, `GET /api/transactions` (keyset cursor), `GET /api/transactions/{id}`.
+- Sandbox top-up for demo money (`SANDBOX_ENABLED`, on locally, off by default).
+- banking-core image and Compose service; Nginx routes non-identity `/api` to banking-core.
+- Web: balance and recent activity, demo top-up, Send money (one idempotency key per
+  transfer), History with "Load more".
+- Tests: 55 banking-core tests, including 1,000 concurrent transfers that keep every
+  ledger invariant; 31 web tests; the smoke test covers wallet, top-up, transfer and replay.
+- ADR-008 to ADR-011, M2 learning notes.
+
+### Fixed
+- The sidebar logo still read "NEO BANK" after the rename was reverted.
 
 ## [0.2.0] – 2026-12-13 – M1 identity-service
 ### Added

@@ -65,7 +65,11 @@ another service's database). Schema changes are Flyway migrations, never edited 
    wallet. Duplicate delivery is skipped by `processed_events`; failures retry, then go to the DLQ.
 3. **P2P transfer**: idempotency key claimed → both wallets locked in id order → limits and
    balance checked → balanced journal entry → transfer row → `TransferCompleted` in the outbox,
-   all in one transaction. Details: [docs/design/M2.md](design/M2.md).
+   all in one transaction. Details: [docs/design/M2.md](design/M2.md) and [docs/learn/M2.md](learn/M2.md);
+   decisions: ledger ([ADR-008](adr/008-double-entry-ledger-with-cached-wallet-balances.md)), locking
+   ([ADR-009](adr/009-pessimistic-wallet-locks-in-id-order.md)), idempotency
+   ([ADR-010](adr/010-idempotency-keys-stored-with-the-effect.md)), modules and the customer projection
+   ([ADR-011](adr/011-modulith-modules-and-local-customer-projection.md)).
 
 ## 6. Non-functional requirements
 
@@ -79,6 +83,8 @@ another service's database). Schema changes are Flyway migrations, never edited 
 ## 7. Known limits and next steps
 
 - One Postgres and one Kafka broker: no high availability yet (RDS Multi-AZ in the M6 test).
+- Money enters wallets only through the sandbox top-up until deposits exist (M3); the sandbox
+  is off unless `SANDBOX_ENABLED=true`.
 - The app role owns its tables, so it could drop the ledger triggers; a separate migration
   role is planned for M5.
 - The outbox relay polls every 0.5 s; change-data-capture would remove the delay (ADR-004).
