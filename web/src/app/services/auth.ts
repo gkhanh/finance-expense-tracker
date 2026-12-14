@@ -133,6 +133,17 @@ export class AuthService {
     });
   }
 
+  /**
+   * Step-up: proves the second factor again right now (a TOTP code) and swaps in the new
+   * access token, whose mfa_at is now. banking-core asks for this before large withdrawals.
+   */
+  stepUp(code: string): Observable<void> {
+    return this.http.post<{ accessToken: string; expiresIn: number }>(`${this.api}/users/me/step-up`, { code }).pipe(
+      tap((response) => this.tokens.saveToken(response.accessToken)),
+      map(() => undefined),
+    );
+  }
+
   getToken(): string | null {
     return this.tokens.getToken();
   }

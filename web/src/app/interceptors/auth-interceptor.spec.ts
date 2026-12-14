@@ -76,6 +76,16 @@ describe('authInterceptor', () => {
     expect(auth.isLoggedIn()).toBe(false);
   });
 
+  it('does not refresh for a 401 that is an answer about the request', () => {
+    let failed = false;
+    client.post('/api/users/me/step-up', { code: '000000' }).subscribe({ error: () => (failed = true) });
+
+    http.expectOne('/api/users/me/step-up').flush({ code: 'invalid_code' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(failed).toBe(true);
+    http.expectNone('/api/auth/refresh');
+  });
+
   it('never retries auth endpoints', () => {
     let failed = false;
     client.post('/api/auth/login', {}).subscribe({ error: () => (failed = true) });
