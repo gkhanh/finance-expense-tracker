@@ -1,0 +1,84 @@
+# notification-service configuration. Secrets come from environment variables (deploy/.env).
+spring:
+  application:
+    name: notification-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/notification}
+    username: ${NOTIFICATION_DB_USER:notification_app}
+    password: ${NOTIFICATION_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      # Only used to publish dead letters.
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: notification-service
+      # A new group starts from the oldest event, so users registered before this service ran
+      # still get an email address.
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${PORT:8084}
+  forward-headers-strategy: native
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    # The mail server being down must not make the service "not ready": emails just wait.
+    mail:
+      enabled: false
+
+notifications:
+  security:
+    jwk-set-uri: ${IDENTITY_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${JWT_ISSUER:finance-tracker-identity}
+    audience: ${JWT_AUDIENCE:finance-tracker}
+  mail-from: ${MAIL_FROM:Finance Tracker <no-reply@finance-tracker.local>}
+  emails:
+    # The sender job; tests switch it off and send by hand.
+    enabled: true
+    interval-ms: 2000
+    max-attempts: 8
+  kafka:
+    topic-replicas: ${KAFKA_TOPIC_REPLICAS:1}
+    retry:
+      initial-interval: 500ms
+      max-retries: 4
