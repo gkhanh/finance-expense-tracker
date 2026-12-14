@@ -4,6 +4,8 @@ All notable changes per release. Format based on [Keep a Changelog](https://keep
 versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.3.0] – 2026-12-14 – M2 banking-core: ledger and P2P transfers
 ### Added
 - banking-core (Spring Boot 4 + Spring Modulith, Postgres `core`): modules `ledger`,
   `customer`, `transfer`, `sandbox` and an open `shared` module; `ModulithStructureTest`.
