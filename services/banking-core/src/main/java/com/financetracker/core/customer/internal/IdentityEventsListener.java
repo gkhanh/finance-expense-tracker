@@ -1,0 +1,57 @@
+package com.financetracker.core.customer.internal;
+
+import com.financetracker.core.shared.messaging.EventEnvelope;
+import com.financetracker.core.shared.messaging.ProcessedEvents;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Consumes {@code identity.events}. Each message is handled in one database transaction:
+ * record the event id, then apply the effect. Kafka's offset is committed only after that
+ * transaction commits ({@code ack-mode: record}), so a crash in between redelivers the message
+ * and {@link ProcessedEvents} turns the redelivery into a no-op.
+ *
+ * <p>Errors: the shared error handler retries with backoff and then sends the message to
+ * {@code identity.events.dlq}; malformed messages go there at once.
+ */
+@Component
+class IdentityEventsListener {
+
+    static final String TOPIC = "identity.events";
+    private static final Logger log = LoggerFactory.getLogger(IdentityEventsListener.class);
+
+    private final ProcessedEvents processedEvents;
+    private final CustomerOnboarding onboarding;
+    private final TransactionTemplate transactions;
+    private final JsonMapper json;
+
+    IdentityEventsListener(ProcessedEvents processedEvents, CustomerOnboarding onboarding,
+                           TransactionTemplate transactions, JsonMapper json) {
+        this.processedEvents = processedEvents;
+        this.onboarding = onboarding;
+        this.transactions = transactions;
+        this.json = json;
+    }
+
+    @KafkaListener(topics = TOPIC, groupId = "${spring.kafka.consumer.group-id:banking-core}")
+    void onMessage(ConsumerRecord<String, String> record) {
+        EventEnvelope event = EventEnvelope.parse(record, json);
+        transactions.executeWithoutResult(tx -> {
+            if (!processedEvents.markProcessed(event.eventId(), TOPIC, event.eventType())) {
+                log.info("Skipping duplicate {} {}", event.eventType(), event.eventId());
+                return;
+            }
+            switch (event.eventType()) {
+                case "UserRegistered" -> onboarding.onboard(
+                        event.uuid("userId"), event.text("username"), event.instant("registeredAt"));
+                // Tolerant reader: events we do not need (yet) are recorded and ignored.
+                default -> log.debug("Ignoring {} {}", event.eventType(), event.eventId());
+            }
+        });
+    }
+}
