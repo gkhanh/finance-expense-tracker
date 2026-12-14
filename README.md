@@ -1,4 +1,4 @@
-# NeoBank
+# Finance Tracker
 
 A personal banking system in the style of PayPal or Revolut, built step by step as a
 learning project in Java, system design and fintech engineering. Customers hold a VND wallet,
@@ -78,5 +78,5 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
   [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md)
 
 ## History
-This repository started as a Finance & Expense Tracker (Spring Boot + MongoDB + Angular). That
+Finance Tracker started as a personal expense tracker (Spring Boot + MongoDB + Angular). That
 version is preserved at tag `v1-expense-tracker`.

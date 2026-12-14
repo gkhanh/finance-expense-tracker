@@ -1,6 +1,6 @@
 // identity-service: users, passwords, 2FA, Google login, token issuing (RS256 + JWKS).
 plugins {
-    id 'neobank.spring-service-conventions'
+    id 'financetracker.spring-service-conventions'
 }
 
 description = 'Identity service: users, login, 2FA, JWT issuing'

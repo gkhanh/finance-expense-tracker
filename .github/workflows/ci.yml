@@ -14,6 +14,25 @@ permissions:
   contents: read
 
 jobs:
+  # Conventional Commits, subject <= 72 characters (see .claude/skills/finance-expense-tracker-git).
+  # Commits before 2026-12-14 predate the rule and are skipped.
+  commit-messages:
+    name: Commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Conventional Commits check
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+$'
+          subjects=$(git log --since=2026-12-14 --format=%s "origin/$BASE_REF..HEAD" | grep -v '^Merge' || true)
+          bad=$( { echo "$subjects" | grep -vE "$pattern" || true; echo "$subjects" | awk 'length($0) > 72'; } | grep . || true)
+          if [ -n "$bad" ]; then echo "Not Conventional Commits or longer than 72 characters:"; echo "$bad"; exit 1; fi
+
   backend:
     name: Backend (Gradle build + tests)
     runs-on: ubuntu-latest

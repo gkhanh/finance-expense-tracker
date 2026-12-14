@@ -1,0 +1,16 @@
+# Used for repos without Node (pure Python / Java).
+# Setup: pipx install pre-commit && pre-commit install --hook-type commit-msg --hook-type pre-commit
+repos:
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.0.0  # run `pre-commit autoupdate` to get the latest
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files   # stops model/data files from entering git
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace

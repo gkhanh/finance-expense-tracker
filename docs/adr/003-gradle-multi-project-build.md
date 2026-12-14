@@ -12,8 +12,8 @@ Keep **Gradle**, as one **multi-project build** at the repo root:
 - `settings.gradle` lists every library (`libs/*`) and service (`services/*`).
 - `gradle/libs.versions.toml` (the version catalog) is the single source of truth for versions
   that the Spring Boot BOM does not manage.
-- `buildSrc/` holds **convention plugins** (`neobank.java-conventions`,
-  `neobank.library-conventions`, `neobank.spring-service-conventions`), so each project's
+- `buildSrc/` holds **convention plugins** (`financetracker.java-conventions`,
+  `financetracker.library-conventions`, `financetracker.spring-service-conventions`), so each project's
   `build.gradle` contains only what is special about it.
 - The Gradle wrapper is pinned to an exact version and verified by SHA-256
   (`distributionSha256Sum`), so a tampered download fails the build.
