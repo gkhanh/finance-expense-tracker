@@ -4,6 +4,14 @@ banking:
     enabled: true
   outbox:
     poll-interval-ms: 100
+  # The bank is FakeBank (support package); its URL is set by IntegrationTestBase.
+  bank:
+    api-key: test-bank-key
+    webhook-secret: test-webhook-secret
+    timeout: 1s
+  withdrawals:
+    # Tests run the dispatcher and the stuck check by hand, so nothing races them.
+    jobs-enabled: false
   kafka:
     retry:
       initial-interval: 100ms

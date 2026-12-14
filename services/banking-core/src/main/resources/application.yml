@@ -73,6 +73,20 @@ banking:
     max-top-up: 100000000
   outbox:
     poll-interval-ms: 500
+  bank:
+    base-url: ${BANK_BASE_URL:http://localhost:8083}
+    api-key: ${BANK_API_KEY:}
+    webhook-secret: ${BANK_WEBHOOK_SECRET:}
+    timeout: 5s
+    webhook-tolerance: 5m
+  withdrawals:
+    min: 10000                      # ₫
+    max: 50000000                   # ₫ per withdrawal
+    step-up-threshold: 10000000     # ₫; from here on a fresh second factor is needed
+    step-up-max-age: 5m
+    jobs-enabled: true
+    dispatch-interval-ms: 1000
+    stuck-after: 10m
   kafka:
     topic-replicas: ${KAFKA_TOPIC_REPLICAS:1}
     retry:

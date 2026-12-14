@@ -76,6 +76,12 @@ public final class TestTokens {
         return sign(key, claims(userId, username, now, Duration.ofMinutes(15), issuer, AUDIENCE, List.of("CUSTOMER")));
     }
 
+    /** A token whose second factor was proven at {@code mfaAt} (step-up checks). */
+    public String withMfaAt(UUID userId, String username, Instant now, Instant mfaAt) {
+        JWTClaimsSet base = claims(userId, username, now, Duration.ofMinutes(15), ISSUER, AUDIENCE, List.of("CUSTOMER"));
+        return sign(key, new JWTClaimsSet.Builder(base).claim("mfa_at", mfaAt.getEpochSecond()).build());
+    }
+
     public String withRoles(UUID userId, String username, Instant now, List<String> roles) {
         return sign(key, claims(userId, username, now, Duration.ofMinutes(15), ISSUER, AUDIENCE, roles));
     }
