@@ -14,3 +14,7 @@ rewritten.
 | [005](005-rs256-access-tokens-and-jwks.md) | RS256 access tokens verified locally with JWKS | Accepted |
 | [006](006-refresh-token-rotation-in-httponly-cookie.md) | Rotating refresh tokens in an HttpOnly cookie, access token in memory | Accepted |
 | [007](007-plain-sql-with-jdbcclient-in-identity.md) | Plain SQL with JdbcClient in identity-service (no JPA) | Accepted |
+| [008](008-double-entry-ledger-with-cached-wallet-balances.md) | Double-entry ledger; cached wallet balances, uncached system accounts (hot account) | Accepted |
+| [009](009-pessimistic-wallet-locks-in-id-order.md) | Pessimistic wallet locks taken in ascending id order | Accepted |
+| [010](010-idempotency-keys-stored-with-the-effect.md) | Idempotency keys stored in the same transaction as the effect | Accepted |
+| [011](011-modulith-modules-and-local-customer-projection.md) | Spring Modulith modules in banking-core, local customer projection | Accepted |
