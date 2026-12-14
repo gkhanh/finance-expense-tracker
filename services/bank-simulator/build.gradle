@@ -1,0 +1,22 @@
+// bank-simulator: a fake partner bank with configurable failures (docs/design/M3.md).
+// It plays the external system banking-core must survive: slow answers, rejected payouts,
+// duplicate and out-of-order webhooks.
+plugins {
+    id 'financetracker.spring-service-conventions'
+}
+
+description = 'bank-simulator: virtual accounts, payouts, statement and signed webhooks with chaos'
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+}

@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# bank-simulator image. Build from the repository root (the Gradle build spans the repo):
+#   docker build -f services/bank-simulator/Dockerfile -t finance-tracker/bank-simulator .
+# Same shape as identity-service: see that Dockerfile for why each step is there.
+
+# ---- Build ----
+FROM eclipse-temurin:25-jdk AS build
+WORKDIR /workspace
+COPY gradlew settings.gradle build.gradle gradle.properties ./
+COPY gradle gradle
+COPY buildSrc buildSrc
+COPY libs libs
+COPY services services
+RUN --mount=type=cache,target=/root/.gradle \
+    chmod +x gradlew && ./gradlew --no-daemon :services:bank-simulator:bootJar
+RUN java -Djarmode=tools -jar services/bank-simulator/build/libs/app.jar \
+        extract --layers --destination /layers
+
+# ---- Runtime: JRE only, non-root ----
+FROM eclipse-temurin:25-jre
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+WORKDIR /app
+COPY --from=build /layers/dependencies/ ./
+COPY --from=build /layers/spring-boot-loader/ ./
+COPY --from=build /layers/snapshot-dependencies/ ./
+COPY --from=build /layers/application/ ./
+USER app
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8083
+ENTRYPOINT ["java", "-jar", "app.jar"]
