@@ -61,6 +61,7 @@ check("role forced to CUSTOMER", json.loads(body)["role"] == "CUSTOMER")
 status, _, body = call("POST", "/api/auth/login", {"login": name, "password": password})
 challenge = json.loads(body)
 check("login returns MFA_SETUP_REQUIRED", status == 200 and challenge["status"] == "MFA_SETUP_REQUIRED", body)
+totp_secret = challenge["totpSecret"]
 
 status, headers, body = call("POST", "/api/auth/login/verify",
                              {"challengeId": challenge["challengeId"], "method": "TOTP", "code": totp(challenge["totpSecret"])})
@@ -153,5 +154,53 @@ check("history newest first: transfer then top-up",
       [line["amount"] for line in lines] == [-30_000, 100_000], body)
 status, _, body = call("GET", "/api/transfers/" + first_id, token=bob_token)
 check("recipient sees the transfer as RECEIVED", status == 200 and json.loads(body)["direction"] == "RECEIVED", body)
+
+# ---------------- M3: deposits and withdrawals through the bank simulator ----------------
+
+
+def wait_until(fetch, done, timeout=30):
+    """Polls fetch() until done(result); deposits and payouts finish asynchronously."""
+    deadline = time.time() + timeout
+    result = fetch()
+    while not done(result) and time.time() < deadline:
+        time.sleep(0.5)
+        result = fetch()
+    return result
+
+
+def balance(token):
+    return json.loads(call("GET", "/api/accounts/me", token=token)[2])["balance"]
+
+
+status, _, body = call("GET", "/api/deposits/account", token=bob_token)
+account = json.loads(body)
+check("deposit account number from the bank", status == 200 and account["accountNumber"].isdigit(), body)
+status, _, body = call("POST", "/api/sandbox/bank-transfer", {"amount": 500_000}, token=bob_token)
+check("sandbox bank transfer accepted 202", status == 202, body)
+check("deposit credited through the signed webhook",
+      wait_until(lambda: balance(bob_token), lambda b: b == 530_000) == 530_000)
+
+payout = {"amount": 200_000, "beneficiaryAccount": "123456789", "beneficiaryName": "SMOKE TEST"}
+status, _, body = call("POST", "/api/withdrawals", payout, token=bob_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+check("withdrawal 202, money reserved", status == 202 and json.loads(body)["balance"] == 330_000, body)
+withdrawal_id = json.loads(body)["id"]
+final = wait_until(lambda: json.loads(call("GET", "/api/withdrawals/" + withdrawal_id, token=bob_token)[2]),
+                   lambda w: w["status"] in ("COMPLETED", "FAILED"))
+check("withdrawal COMPLETED by the bank's webhook", final["status"] == "COMPLETED", final)
+
+failing = {"amount": 100_000, "beneficiaryAccount": "000123456", "beneficiaryName": "CLOSED ACCOUNT"}
+status, _, body = call("POST", "/api/withdrawals", failing, token=bob_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+check("second withdrawal 202", status == 202, body)
+failed_id = json.loads(body)["id"]
+final = wait_until(lambda: json.loads(call("GET", "/api/withdrawals/" + failed_id, token=bob_token)[2]),
+                   lambda w: w["status"] in ("COMPLETED", "FAILED"))
+check("payout to a closed account FAILED", final["status"] == "FAILED", final)
+check("failed withdrawal returned the money", balance(bob_token) == 330_000)
+
+status, _, body = call("POST", "/webhooks/bank", {"eventId": str(uuid.uuid4()), "type": "deposit.received", "data": {}})
+check("bank webhook endpoint not reachable through the edge", "invalid_signature" not in body and status != 200, body[:200])
+
+status, _, body = call("POST", "/api/users/me/step-up", {"code": totp(totp_secret, time.time() + 30)}, token=alice_token)
+check("step-up with a fresh TOTP code returns a new token", status == 200 and json.loads(body)["accessToken"], body)
 
 print("All smoke checks passed for user", me["id"])

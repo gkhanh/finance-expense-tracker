@@ -38,6 +38,7 @@ public abstract class IntegrationTestBase {
     @DynamicPropertySource
     static void jwks(DynamicPropertyRegistry registry) {
         registry.add("banking.security.jwk-set-uri", TestTokens.get()::jwksUri);
+        registry.add("banking.bank.base-url", FakeBank.get()::url);
     }
 
     /** A customer with a wallet and a valid access token. */
@@ -47,6 +48,7 @@ public abstract class IntegrationTestBase {
     void resetSharedState() {
         api = new TestApi(port);
         clock.reset();
+        FakeBank.get().reset();
     }
 
     protected static String unique(String prefix) {
@@ -103,6 +105,36 @@ public abstract class IntegrationTestBase {
                 .param("owner", customer.id())
                 .query(UUID.class)
                 .single();
+    }
+
+    /**
+     * Sends a webhook as the bank would: envelope, X-Bank-Event-Id and an HMAC signature over
+     * "timestamp.body" with the shared secret, timestamped with the test clock.
+     */
+    protected Response bankWebhook(UUID eventId, String type, Map<String, Object> data) {
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("eventId", eventId.toString());
+        envelope.put("type", type);
+        envelope.put("createdAt", clock.instant().toString());
+        envelope.put("data", data);
+        String body = TestApi.JSON.writeValueAsString(envelope);
+        return signedWebhook(body, FakeBank.WEBHOOK_SECRET, clock.instant().getEpochSecond());
+    }
+
+    protected Response signedWebhook(String body, String secret, long timestamp) {
+        String signature = "t=" + timestamp + ",v1=" + hmac(secret, timestamp + "." + body);
+        return api.post("/webhooks/bank").header("X-Bank-Signature", signature).rawJson(body).send();
+    }
+
+    protected static String hmac(String secret, String text) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    "HmacSHA256"));
+            return java.util.HexFormat.of().formatHex(mac.doFinal(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** −(sum of the wallet's postings): what the cached balance must always equal. */

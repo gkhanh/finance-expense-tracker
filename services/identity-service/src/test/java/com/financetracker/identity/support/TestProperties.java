@@ -29,6 +29,6 @@ public final class TestProperties {
                 "Finance Tracker <no-reply@finance-tracker.local>",
                 new IdentityProperties.Avatars("build/test-avatars"),
                 new IdentityProperties.Kafka(1),
-                new IdentityProperties.RateLimits(limit, limit, limit, limit, limit, limit));
+                new IdentityProperties.RateLimits(limit, limit, limit, limit, limit, limit, limit));
     }
 }

@@ -56,6 +56,34 @@ export interface SandboxInfo {
   currency: string;
 }
 
+/** The customer's own account number at the partner bank: money sent there tops up the wallet. */
+export interface DepositAccount {
+  accountNumber: string;
+  bankName: string;
+}
+
+export interface WithdrawalRequest {
+  amount: number;
+  beneficiaryAccount: string;
+  beneficiaryName: string;
+}
+
+export type WithdrawalStatus = 'REQUESTED' | 'SENT' | 'COMPLETED' | 'FAILED';
+
+export interface Withdrawal {
+  id: string;
+  status: WithdrawalStatus;
+  amount: number;
+  currency: string;
+  beneficiaryAccount: string;
+  beneficiaryName: string;
+  failureReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Wallet balance right after the money was reserved; only in the answer to the request. */
+  balance: number | null;
+}
+
 /** banking-core's API: wallet, statement, transfers and the demo top-up. */
 @Injectable({ providedIn: 'root' })
 export class BankingService {
@@ -89,6 +117,25 @@ export class BankingService {
   topUp(amount: number, idempotencyKey: string): Observable<{ id: string; amount: number; balance: number }> {
     return this.http.post<{ id: string; amount: number; balance: number }>(
       `${this.api}/sandbox/top-up`, { amount }, { headers: this.idempotent(idempotencyKey) });
+  }
+
+  depositAccount(): Observable<DepositAccount> {
+    return this.http.get<DepositAccount>(`${this.api}/deposits/account`);
+  }
+
+  /** Sandbox: the bank simulator sends a transfer to our account number; the wallet is credited by its webhook. */
+  sandboxBankTransfer(amount: number): Observable<{ bankTransactionId: string; accountNumber: string; amount: number }> {
+    return this.http.post<{ bankTransactionId: string; accountNumber: string; amount: number }>(
+      `${this.api}/sandbox/bank-transfer`, { amount });
+  }
+
+  /** Same rule as transfers: the same key for every retry of one withdrawal, including after step-up. */
+  withdraw(request: WithdrawalRequest, idempotencyKey: string): Observable<Withdrawal> {
+    return this.http.post<Withdrawal>(`${this.api}/withdrawals`, request, { headers: this.idempotent(idempotencyKey) });
+  }
+
+  withdrawals(): Observable<Withdrawal[]> {
+    return this.http.get<Withdrawal[]>(`${this.api}/withdrawals`);
   }
 
   private idempotent(key: string): HttpHeaders {

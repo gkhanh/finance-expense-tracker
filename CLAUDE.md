@@ -33,6 +33,9 @@ cd web && npm ci && npx ng test --watch=false     # web tests
   and their tests, 5 interview Q&A, "rebuild it yourself" steps.
 - A choice with trade-offs gets an ADR in `docs/adr/NNN-title.md`.
 - Git: the project skill `finance-expense-tracker-git` (branches, commit cadence, releases).
+- Agents run commands and edit files here without asking: `.claude/settings.json` allows
+  all tools for this repo only (deny rules still block secret files and force pushes).
+  Work autonomously within this repo; the "Do not" list below still applies.
 
 ## Domain rules (must hold)
 

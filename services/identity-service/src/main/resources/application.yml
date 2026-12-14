@@ -96,3 +96,5 @@ identity:
     register-per-ip: { max: 10, window: 1h }
     password-forgot-per-ip: { max: 10, window: 1h }
     password-forgot-per-account: { max: 3, window: 1h }
+    # Step-up codes for large withdrawals: 6 digits must not be guessable.
+    step-up-per-account: { max: 5, window: 15m }
