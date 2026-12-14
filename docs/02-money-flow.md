@@ -9,7 +9,7 @@ flowchart LR
     W1 -. "P2P transfer: book entry only" .-> W2[Bob's wallet]
 ```
 - **Solid arrows** move real money between banks. Only deposits and withdrawals do that.
-- **Dotted arrows** only change rows in our database. A P2P transfer between two NeoBank
+- **Dotted arrows** only change rows in our database. A P2P transfer between two Finance Tracker
   customers never touches the partner bank: the total we owe customers stays the same; only who
   we owe it to changes.
 

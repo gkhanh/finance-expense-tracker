@@ -1,13 +1,13 @@
 # 01 – The problem
 
 ## What we are building
-NeoBank is a personal banking app in the style of PayPal or Revolut. A customer can:
+Finance Tracker is a personal banking app in the style of PayPal or Revolut. A customer can:
 
 1. **Sign up and log in securely**: password plus 2FA (authenticator app or email code), or Google.
 2. **Hold money** in a VND wallet.
 3. **Deposit** by bank transfer: each customer gets a personal virtual account number at our
    partner bank. When money arrives there, the bank tells us and we credit the wallet.
-4. **Send money** to another NeoBank customer instantly, by username or email.
+4. **Send money** to another Finance Tracker customer instantly, by username or email.
 5. **Withdraw** to their own bank account. This is slow and can fail: the money is reserved at
    once and settles later.
 6. **See every movement** in a transaction history that always matches the balance.

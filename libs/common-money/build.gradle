@@ -1,7 +1,7 @@
 // Money value object and arithmetic helpers. No Spring, no dependencies:
 // every service can use it, and its rules are easy to test in isolation.
 plugins {
-    id 'neobank.library-conventions'
+    id 'financetracker.library-conventions'
 }
 
 description = 'Money in long minor units, with currency-safe, overflow-safe arithmetic'

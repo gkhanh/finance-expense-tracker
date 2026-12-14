@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # identity-service image. Build from the repository root (the Gradle build spans the repo):
-#   docker build -f services/identity-service/Dockerfile -t neobank/identity-service .
+#   docker build -f services/identity-service/Dockerfile -t finance-tracker/identity-service .
 
 # ---- Build: compile and package with the Gradle wrapper ----
 FROM eclipse-temurin:25-jdk AS build

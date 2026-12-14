@@ -17,7 +17,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'neobank'
+rootProject.name = 'finance-tracker'
 
 // Shared libraries
 include 'libs:common-money'
