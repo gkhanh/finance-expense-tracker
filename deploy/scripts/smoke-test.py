@@ -14,9 +14,11 @@ BASE = "http://localhost:8080"
 MAILPIT = "http://localhost:8025"
 
 
-def call(method, path, body=None, token=None, cookie=None, base=BASE):
+def call(method, path, body=None, token=None, cookie=None, base=BASE, headers=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(base + path, data=data, method=method)
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
     if data is not None:
         req.add_header("Content-Type", "application/json")
     if token:
@@ -95,7 +97,61 @@ check("verify emailed code 200", status == 200, body)
 
 status, headers, body = call("GET", "/.well-known/jwks.json")
 check("JWKS public through the edge", status == 200 and '"kty":"RSA"' in body.replace(" ", ""))
-status, _, body = call("GET", "/api/transfers")
-check("unknown API route 404 problem", status == 404 and "not_found" in body)
+status, _, body = call("GET", "/api/accounts/me")
+check("banking API needs a token", status == 401)
+
+# ---------------- M2: wallets, top-up, P2P transfer ----------------
+alice_token = session["accessToken"]
+
+
+def new_signed_in_user():
+    """Registers a user and completes the first TOTP login; returns (username, access token)."""
+    username = "smoke_" + uuid.uuid4().hex[:8]
+    call("POST", "/api/auth/register", {"username": username, "email": username + "@example.com", "password": password})
+    _, _, body = call("POST", "/api/auth/login", {"login": username, "password": password})
+    ch = json.loads(body)
+    _, _, body = call("POST", "/api/auth/login/verify",
+                      {"challengeId": ch["challengeId"], "method": "TOTP", "code": totp(ch["totpSecret"])})
+    return username, json.loads(body)["accessToken"]
+
+
+def wait_for_wallet(token):
+    """The wallet is opened asynchronously, from the UserRegistered event on Kafka."""
+    for _ in range(40):
+        status, _, body = call("GET", "/api/accounts/me", token=token)
+        if status == 200:
+            return json.loads(body)
+        time.sleep(0.5)
+    check("wallet opened from UserRegistered", False, body)
+
+
+bob_name, bob_token = new_signed_in_user()
+alice_wallet = wait_for_wallet(alice_token)
+check("wallet opened from UserRegistered (Kafka)", alice_wallet["balance"] == 0 and alice_wallet["currency"] == "VND")
+wait_for_wallet(bob_token)
+
+status, _, body = call("POST", "/api/sandbox/top-up", {"amount": 100_000}, token=alice_token,
+                       headers={"Idempotency-Key": str(uuid.uuid4())})
+check("sandbox top-up 201", status == 201 and json.loads(body)["balance"] == 100_000, body)
+
+key = str(uuid.uuid4())
+transfer = {"toUsername": bob_name, "amount": 30_000, "currency": "VND", "note": "smoke test"}
+status, _, body = call("POST", "/api/transfers", transfer, token=alice_token, headers={"Idempotency-Key": key})
+check("transfer 201", status == 201 and json.loads(body)["balanceAfter"] == 70_000, body)
+first_id = json.loads(body)["id"]
+status, headers, body = call("POST", "/api/transfers", transfer, token=alice_token, headers={"Idempotency-Key": key})
+check("retry with the same key replays, no second transfer",
+      status == 201 and json.loads(body)["id"] == first_id and headers.get("Idempotent-Replayed") == "true", body)
+status, _, body = call("POST", "/api/transfers", transfer, token=alice_token)
+check("transfer without Idempotency-Key 400", status == 400 and "idempotency_key_required" in body, body)
+
+_, _, body = call("GET", "/api/accounts/me", token=bob_token)
+check("recipient balance 30,000", json.loads(body)["balance"] == 30_000, body)
+_, _, body = call("GET", "/api/transactions?limit=5", token=alice_token)
+lines = json.loads(body)["items"]
+check("history newest first: transfer then top-up",
+      [line["amount"] for line in lines] == [-30_000, 100_000], body)
+status, _, body = call("GET", "/api/transfers/" + first_id, token=bob_token)
+check("recipient sees the transfer as RECEIVED", status == 200 and json.loads(body)["direction"] == "RECEIVED", body)
 
 print("All smoke checks passed for user", me["id"])

@@ -1,0 +1,38 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>History</h1>
+        <p>Every movement of your money, newest first.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      @if (error) {
+        <div class="alert error" role="alert">{{ error }}</div>
+      }
+      @if (items.length === 0 && !loading && !error) {
+        <p class="empty">No transactions yet.</p>
+      }
+      <ul class="tx-list">
+        @for (tx of items; track tx.id) {
+          <li>
+            <span class="tx-description">{{ tx.description }}</span>
+            <span class="tx-amount" [class.in]="tx.amount > 0" [class.out]="tx.amount < 0">
+              {{ tx.amount > 0 ? '+' : '' }}{{ formatVnd(tx.amount) }}
+            </span>
+            <span class="tx-meta">{{ tx.createdAt | date: 'medium' }}</span>
+            <span class="tx-balance">Balance {{ formatVnd(tx.balanceAfter) }}</span>
+          </li>
+        }
+      </ul>
+      @if (nextCursor) {
+        <button class="btn-secondary more" type="button" (click)="load()" [disabled]="loading">
+          {{ loading ? 'Loading…' : 'Load more' }}
+        </button>
+      }
+    </section>
+  </main>
+</div>

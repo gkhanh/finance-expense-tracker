@@ -9,9 +9,11 @@ import { AuthService } from '../../services/auth';
   imports: [RouterModule],
   template: `
     <nav class="sidebar">
-      <div class="logo">NEO<span>BANK</span></div>
+      <div class="logo">FINANCE<span>PRO</span></div>
       <ul>
         <li routerLink="/dashboard" routerLinkActive="active">Overview</li>
+        <li routerLink="/send" routerLinkActive="active">Send money</li>
+        <li routerLink="/history" routerLinkActive="active">History</li>
         <li routerLink="/settings" routerLinkActive="active">Settings</li>
         <li (click)="onLogout()" class="logout-item">Sign out</li>
       </ul>

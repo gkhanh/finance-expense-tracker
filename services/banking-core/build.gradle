@@ -1,0 +1,35 @@
+// banking-core: accounts, double-entry ledger, P2P transfers (later deposits, withdrawals,
+// reconciliation). One deployable, split into Spring Modulith modules (see docs/design/M2.md).
+plugins {
+    id 'financetracker.spring-service-conventions'
+}
+
+description = 'banking-core: accounts, ledger and transfers in one transactional boundary'
+
+dependencies {
+    implementation project(':libs:common-money')
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    // Verifies identity-service's RS256 access tokens with the public keys from its JWKS endpoint.
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    // Plain SQL via JdbcClient, as in identity-service (ADR-007): locks and balance rules are explicit.
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    runtimeOnly 'org.postgresql:postgresql'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // Only the annotations (@ApplicationModule); the structure is verified in a test.
+    implementation 'org.springframework.modulith:spring-modulith-api'
+    implementation libs.shedlock.spring
+    implementation libs.shedlock.jdbc
+
+    testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
+    testImplementation 'org.springframework.modulith:spring-modulith-docs'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'org.testcontainers:testcontainers-kafka'
+}
