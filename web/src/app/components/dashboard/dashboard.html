@@ -16,7 +16,52 @@
       </a>
     </header>
 
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+
     <div class="dashboard-grid">
+      <section class="card highlight">
+        <h3>Balance</h3>
+        @if (account) {
+          <p class="balance">{{ formatVnd(account.balance) }}</p>
+          <div class="actions">
+            <a class="btn-primary" routerLink="/send">Send money</a>
+            @if (sandbox) {
+              <button class="btn-secondary" type="button" (click)="addDemoMoney()" [disabled]="busy">
+                + {{ formatVnd(demoTopUp) }} demo money
+              </button>
+            }
+          </div>
+        } @else if (accountPending) {
+          <p>Your account is being set up.</p>
+          <div class="actions more">
+            <button class="btn-secondary" type="button" (click)="loadAccount()">Refresh</button>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <h3>Recent activity</h3>
+        @if (recent.length === 0) {
+          <p class="empty">No transactions yet.</p>
+        }
+        <ul class="tx-list">
+          @for (tx of recent; track tx.id) {
+            <li>
+              <span class="tx-description">{{ tx.description }}</span>
+              <span class="tx-amount" [class.in]="tx.amount > 0" [class.out]="tx.amount < 0">
+                {{ tx.amount > 0 ? '+' : '' }}{{ formatVnd(tx.amount) }}
+              </span>
+              <span class="tx-meta">{{ tx.createdAt | date: 'medium' }}</span>
+            </li>
+          }
+        </ul>
+        @if (recent.length > 0) {
+          <a class="btn-secondary more" routerLink="/history">See all</a>
+        }
+      </section>
+
       <section class="card">
         <h3>Profile</h3>
         <dl>
@@ -35,11 +80,6 @@
             }
           </dd>
         </dl>
-      </section>
-
-      <section class="card highlight">
-        <h3>Your account</h3>
-        <p>Your wallet, balance, transfers to other Finance Tracker users and withdrawals to your bank arrive with the next release.</p>
       </section>
     </div>
   </main>

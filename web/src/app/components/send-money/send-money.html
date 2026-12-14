@@ -1,0 +1,50 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Send money</h1>
+        <p>To any Finance Tracker customer, instantly.</p>
+      </div>
+    </header>
+
+    <section class="card send-card">
+      @if (sent) {
+        <div class="alert success" role="status">
+          Sent {{ formatVnd(sent.amount) }} to &#64;{{ sent.toUsername }}.
+          @if (sent.balanceAfter !== null) {
+            Your balance is now {{ formatVnd(sent.balanceAfter) }}.
+          }
+        </div>
+      }
+      @if (error) {
+        <div class="alert error" role="alert">{{ error }}</div>
+      }
+
+      <form (ngSubmit)="send()">
+        <div class="form-group">
+          <label for="toUsername">Recipient username</label>
+          <input id="toUsername" name="toUsername" [(ngModel)]="toUsername" (ngModelChange)="changed()"
+                 autocomplete="off" required />
+        </div>
+        <div class="form-group">
+          <label for="amount">Amount (₫)</label>
+          <input id="amount" name="amount" type="number" min="1000" max="50000000" step="1"
+                 [(ngModel)]="amount" (ngModelChange)="changed()" required />
+          <div class="hint">From 1.000 ₫ to 50.000.000 ₫ per transfer, up to 100.000.000 ₫ a day.</div>
+        </div>
+        <div class="form-group">
+          <label for="note">Note (optional)</label>
+          <input id="note" name="note" maxlength="140" [(ngModel)]="note" (ngModelChange)="changed()" />
+        </div>
+        <div class="actions">
+          <button class="btn-primary" type="submit" [disabled]="busy || !toUsername.trim() || !amount">
+            {{ busy ? 'Sending…' : 'Send' }}
+          </button>
+          <a class="btn-secondary" routerLink="/history">History</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
