@@ -4,6 +4,8 @@ All notable changes per release. Format based on [Keep a Changelog](https://keep
 versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.4.0] – 2026-12-14 – M3 deposits and withdrawals through the bank
 ### Added
 - bank-simulator (port 8083, Postgres `banksim`): virtual accounts, simulated incoming
   transfers, payouts with idempotency keys (422 on a reused key), asynchronous settling, a
