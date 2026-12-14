@@ -18,3 +18,5 @@ rewritten.
 | [009](009-pessimistic-wallet-locks-in-id-order.md) | Pessimistic wallet locks taken in ascending id order | Accepted |
 | [010](010-idempotency-keys-stored-with-the-effect.md) | Idempotency keys stored in the same transaction as the effect | Accepted |
 | [011](011-modulith-modules-and-local-customer-projection.md) | Spring Modulith modules in banking-core, local customer projection | Accepted |
+| [012](012-signed-bank-webhooks-with-an-inbox.md) | Signed bank webhooks (HMAC + timestamp), deduplicated by an inbox in the same transaction | Accepted |
+| [013](013-withdrawal-state-machine-and-payout-dispatcher.md) | Withdrawals as a state machine; claim-then-call dispatcher, payout key = withdrawal id | Accepted |

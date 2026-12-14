@@ -21,7 +21,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | `web` + Nginx | Angular app; the only public entry; routes `/api/(auth\|users\|avatars)` to identity, other `/api` to banking-core | Angular 21, Nginx 1.30 | – | – | – | M1 |
 | `identity-service` | Users, passwords, 2FA, Google sign-in, sessions, RS256 tokens + JWKS, avatars | Spring Boot 4, Postgres `identity`, Redis | users, challenges, refresh tokens, audit log | `identity.events` | – | M1 |
-| `banking-core` | Wallets, double-entry ledger, P2P transfers; later deposits, withdrawals, reconciliation, admin | Spring Boot 4 + Spring Modulith, Postgres `core` | accounts, journal entries, postings, transfers | `banking.events` | `identity.events` | M2 |
+| `banking-core` | Wallets, double-entry ledger, P2P transfers, deposits and withdrawals through the bank; later reconciliation, admin | Spring Boot 4 + Spring Modulith, Postgres `core` | accounts, journal entries, postings, transfers | `banking.events` | `identity.events` | M2 |
 | `notification-service` | Emails and in-app feed from banking events | Spring Boot 4, Postgres `notification` | notifications | – | `banking.events` | M4 |
 | `bank-simulator` | Fake partner bank with configurable failures | Spring Boot 4, Postgres `banksim` | virtual accounts, payouts, statement | webhooks | payout calls | M3 |
 | Kafka | Events between services, keyed by user id, 6 partitions, `*.dlq` topics | Kafka 4.3 (KRaft) | – | – | – | M0 |
@@ -70,6 +70,16 @@ another service's database). Schema changes are Flyway migrations, never edited 
    ([ADR-009](adr/009-pessimistic-wallet-locks-in-id-order.md)), idempotency
    ([ADR-010](adr/010-idempotency-keys-stored-with-the-effect.md)), modules and the customer projection
    ([ADR-011](adr/011-modulith-modules-and-local-customer-projection.md)).
+4. **Deposit**: a transfer to the customer's account number at the bank → the bank sends a
+   signed `deposit.received` webhook → `POST /webhooks/bank` checks the HMAC and timestamp,
+   records the event id in the inbox and posts `DEPOSIT` (settlement → wallet) in one
+   transaction ([ADR-012](adr/012-signed-bank-webhooks-with-an-inbox.md)).
+5. **Withdrawal**: the money is reserved into `WITHDRAWALS_IN_TRANSIT` → the dispatcher sends
+   the payout with key = withdrawal id, outside any transaction → `payout.settled` moves it to
+   settlement, `payout.failed` or a 4xx returns it to the wallet; every transition is a
+   conditional update ([ADR-013](adr/013-withdrawal-state-machine-and-payout-dispatcher.md)).
+   Amounts from 10,000,000 ₫ need a step-up token (`mfa_at` under 5 minutes old).
+   Details: [docs/design/M3.md](design/M3.md) and [docs/learn/M3.md](learn/M3.md).
 
 ## 6. Non-functional requirements
 
@@ -83,8 +93,10 @@ another service's database). Schema changes are Flyway migrations, never edited 
 ## 7. Known limits and next steps
 
 - One Postgres and one Kafka broker: no high availability yet (RDS Multi-AZ in the M6 test).
-- Money enters wallets only through the sandbox top-up until deposits exist (M3); the sandbox
-  is off unless `SANDBOX_ENABLED=true`.
+- The bank is a simulator; a real bank needs its own API format, contract on idempotency keys,
+  and webhook secret rotation (two secrets accepted during a rotation, M5).
+- Stuck withdrawals and UNMATCHED deposits are only in the database until the admin screen and
+  reconciliation exist (M4).
 - The app role owns its tables, so it could drop the ledger triggers; a separate migration
   role is planned for M5.
 - The outbox relay polls every 0.5 s; change-data-capture would remove the delay (ADR-004).
