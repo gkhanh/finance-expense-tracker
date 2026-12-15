@@ -23,3 +23,4 @@ rewritten.
 | [014](014-email-outbox-in-a-separate-service.md) | Notifications in their own service, with an email outbox | Accepted |
 | [015](015-daily-reconciliation-reports-never-corrects.md) | Daily reconciliation over a moving window; it reports and never corrects | Accepted |
 | [016](016-account-closure-as-a-choreographed-saga.md) | Account closure as a saga without compensation; usernames are retired | Accepted |
+| [017](017-one-server-deployed-through-ssm.md) | One server with Docker Compose, deployed by commit through SSM | Accepted |
