@@ -3,7 +3,24 @@
 All notable changes per release. Format based on [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [Unreleased] – M5 observability, deployment, backups, hardening
+Becomes 0.6.0 when the deployment has run in a real AWS account.
+### Added
+- One request id from the browser to the logs of every service, through the outbox and Kafka.
+- Prometheus metrics in all services, eight alerts with tests, Alertmanager, a Grafana dashboard
+  (Compose profile `monitoring`).
+- Deployment by commit with health gate and automatic rollback (`deploy/scripts/deploy.sh`), production
+  overlay with Caddy for HTTPS, GitHub workflow through OIDC and SSM, Terraform for one EC2 server.
+- Avatars in S3 when `AVATAR_S3_BUCKET` is set.
+- Nightly backups with checksums, `restore.sh`, a restore drill that checks the ledger.
+- Request limits per address in Nginx (`EDGE_API_RATE`, `EDGE_SIGNIN_RATE`).
+- A second accepted webhook secret during a rotation (`BANK_WEBHOOK_SECRET_PREVIOUS`).
+- Runbooks; ADR-017 to ADR-019; M5 learning notes.
+
+### Changed
+- The tables of `core` belong to `core_owner`; the application can no longer change or delete ledger
+  entries. **Run `deploy/scripts/generate-dev-secrets.sh` once**: it adds `CORE_DB_OWNER_PASSWORD`.
+  Existing databases are moved at the next start.
 
 ## [0.5.0] – 2026-12-15 – M4 notifications, reconciliation, back office, account closure
 ### Added

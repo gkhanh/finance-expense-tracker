@@ -23,6 +23,7 @@ Built in this order (each step is one version):
 | M2 | 0.3 | Wallets, ledger, P2P transfers |
 | M3 | 0.4 | Deposits and withdrawals through a simulated bank |
 | M4 | 0.5 | Notifications, daily reconciliation, back office, account closure |
+| M5 | 0.6 | Metrics and alerts, deployment with rollback, backups, hardening |
 
 ## 2. Reading paths
 
@@ -43,7 +44,8 @@ the note's interview questions **with the file closed**.
 | 2 | Ledger and transfers | [learn/M2.md](learn/M2.md) | `TransferService`, `Ledger`, `V1__core_schema.sql` |
 | 3 | Bank, webhooks, withdrawals | [learn/M3.md](learn/M3.md) | `WithdrawalService`, `PayoutDispatcher` |
 | 4 | Notifications, reconciliation, staff, closure | [learn/M4.md](learn/M4.md) | `EventsListener`, `ReconciliationService`, `BackOffice`, `ClosureService` |
-| 5 | Foundations | [learn/M0.md](learn/M0.md) | `libs/common-money` |
+| 5 | Running it: alerts, deployment, backups | [learn/M5.md](learn/M5.md) | `deploy.sh`, `restore-drill.sh`, `alerts.yml`, `V6__application_role.sql` |
+| 6 | Foundations | [learn/M0.md](learn/M0.md) | `libs/common-money` |
 
 Start with row 2 if you only have time for one: it is the heart of the project.
 
@@ -62,6 +64,7 @@ alternatives. Most asked: 001 (service split), 004 (outbox), 008 (ledger), 009 (
 | `adr/NNN-*.md` | Why this option? | Reasons, at the time of the decision |
 | `design/Mx.md` | What was planned before coding? | Intent; check its "Changes during implementation" |
 | `../PLAN.md` | Where is this going? | Goals only, **not** what exists |
+| `runbooks/*.md` | What do I do when ...? | Commands on the running system |
 | `test-plan.md`, `workflow.md` | How to test, branch, release | Daily work |
 
 When two disagree: **code and tests > `architecture.md` > learning note > design > `PLAN.md`.**
@@ -70,7 +73,7 @@ When two disagree: **code and tests > `architecture.md` > learning note > design
 
 | Where | It says | Actually |
 |---|---|---|
-| `../README.md` diagram, `../PLAN.md` | Nginx does TLS and rate limiting | Not yet (planned for M5) |
+| `../README.md` diagram, `../PLAN.md` | Nginx does TLS | Caddy in front of it does, in production only |
 | `../PLAN.md` | Spring Data JPA | Plain SQL with `JdbcClient` (ADR-007) |
 | `learn/M0.md` to `learn/M3.md`, first lines | `feature/*` and `release/*` branches | Deleted after merging; use the tags |
 | `../PLAN.md`, ADR-001 | Shared `common-events` and similar libraries | Only `common-money` exists |

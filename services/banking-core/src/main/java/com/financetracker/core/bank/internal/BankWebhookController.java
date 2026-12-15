@@ -66,7 +66,7 @@ class BankWebhookController {
     Ack receive(@RequestHeader(value = SIGNATURE_HEADER, required = false) String signature,
                 @RequestBody byte[] body) {
         Instant now = clock.instant();
-        if (!WebhookSignature.isValid(signature, body, config.webhookSecret(), now, config.webhookTolerance())) {
+        if (!WebhookSignature.isValid(signature, body, config.webhookSecrets(), now, config.webhookTolerance())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "invalid_signature", "The webhook signature is not valid.");
         }
         JsonNode event;

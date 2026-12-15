@@ -26,6 +26,10 @@
 | Reconciliation (M4) | lost, late and duplicate movements, wrong amount, midnight, bank down, repeated run |
 | Back office (M4) | each role reaches only its part, freeze against running transfers, every change logged once |
 | Account closure (M4) | money or withdrawal left, racing transfer, duplicate event, retired username, nothing personal left |
+| Observability (M5) | id from request to consumer, metrics show a planted problem, alert rules fire (`promtool test rules`) |
+| Deployment (M5) | missing image, version that never gets healthy, forged client address (rehearsed by hand) |
+| Backups (M5) | drill on the newest backup; a damaged file and a changed balance are noticed |
+| Hardening (M5) | nine forbidden statements as `core_app`, previous webhook secret, flood at the edge |
 
 Each old-app bug has a named regression test: see `docs/learn/M1.md`, section 4.
 
@@ -38,6 +42,7 @@ export JAVA_HOME="$HOME/.jdks/temurin-25"
 ./gradlew build --rerun-tasks --no-build-cache         # really rerun (release gate)
 cd web && npx ng test --watch=false
 python3 deploy/scripts/smoke-test.py                   # against a running stack
+deploy/scripts/backup.sh && deploy/scripts/restore-drill.sh   # can the data come back?
 ```
 
 ## Test data and fixtures

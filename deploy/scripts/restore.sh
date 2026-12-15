@@ -27,6 +27,8 @@ for database in identity core notification banksim; do
         echo "DROP DATABASE $database;"
         echo "CREATE DATABASE $database OWNER $owner;"
         echo "REVOKE ALL ON DATABASE $database FROM PUBLIC;"
+        # Not its owner (ADR-019). The rights on the tables are in the dump, this one is not.
+        if [ "$database" = core ]; then echo "GRANT CONNECT ON DATABASE core TO core_app;"; fi
     } | sql postgres
     docker exec -i "$container" sh -c 'pg_restore -U "$POSTGRES_USER" --exit-on-error -d "$1"' sh "$database" \
         < "$backup/$database.dump"

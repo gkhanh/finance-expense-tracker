@@ -33,7 +33,7 @@ Why it is split this way: [ADR-001](docs/adr/001-split-services-by-consistency-b
 | M2 Accounts, ledger, P2P transfers | 0.3 | ✅ Done |
 | M3 Deposits and withdrawals via the bank simulator | 0.4 | ✅ Done |
 | M4 Notifications, reconciliation, back office, account closure | 0.5 | ✅ Done |
-| M5 Hardening and EC2 deployment | 0.6 | In progress |
+| M5 Metrics, alerts, deployment, backups, hardening | 0.6 | ✅ Built and rehearsed locally; the AWS deployment has not run yet |
 | M6 Scale test (ALB + Auto Scaling + RDS) and interview pack | 1.0 | Planned |
 
 The full plan is in [PLAN.md](PLAN.md); the changes per release are in [CHANGELOG.md](CHANGELOG.md).
@@ -91,7 +91,8 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
 - [Architecture decisions](docs/adr/README.md)
 - Per milestone: what was built, why, failure scenarios, interview Q&A, rebuild steps:
   [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md) · [M2](docs/learn/M2.md) · [M3](docs/learn/M3.md) ·
-  [M4](docs/learn/M4.md)
+  [M4](docs/learn/M4.md) · [M5](docs/learn/M5.md)
+- [Runbooks](docs/runbooks/README.md): deploy, restore, alerts, secrets
 - The commit history tells the same story: `git log --reverse --first-parent dev` lists one
   merge per feature, and each commit message explains why the change was made.
 

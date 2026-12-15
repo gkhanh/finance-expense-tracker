@@ -28,6 +28,14 @@ class BankWebhookIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void thePreviousSecretWorksDuringARotation() {
+        UUID id = UUID.randomUUID();
+        Response response = signedWebhook(envelope(id, "something.new", Map.of()), "test-webhook-secret-of-last-year",
+                clock.instant().getEpochSecond());
+        assertThat(response.status()).isEqualTo(200);
+    }
+
+    @Test
     void aWebhookWithoutSignatureIsRefused() {
         UUID id = UUID.randomUUID();
         Response response = api.post("/webhooks/bank").rawJson(envelope(id, "something.new", Map.of())).send();

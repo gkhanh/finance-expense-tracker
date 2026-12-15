@@ -7,6 +7,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -25,7 +26,7 @@ final class WebhookSignature {
 
     private WebhookSignature() {}
 
-    static boolean isValid(String header, byte[] body, String secret, Instant now, Duration tolerance) {
+    static boolean isValid(String header, byte[] body, List<String> secrets, Instant now, Duration tolerance) {
         if (header == null) {
             return false;
         }
@@ -52,8 +53,12 @@ final class WebhookSignature {
         if (Math.abs(now.getEpochSecond() - timestamp) > tolerance.toSeconds()) {
             return false;
         }
-        byte[] expected = sign(secret, timestamp, body).getBytes(StandardCharsets.US_ASCII);
-        return MessageDigest.isEqual(expected, signature.getBytes(StandardCharsets.US_ASCII));
+        byte[] received = signature.getBytes(StandardCharsets.US_ASCII);
+        boolean valid = false;
+        for (String secret : secrets) {
+            valid |= MessageDigest.isEqual(sign(secret, timestamp, body).getBytes(StandardCharsets.US_ASCII), received);
+        }
+        return valid;
     }
 
     /** Hex HMAC-SHA256 of {@code timestamp + "." + body}. */
