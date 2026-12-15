@@ -409,4 +409,5 @@ The first row is a requirement that got lost, not a decision. Fix it first.
 | `build.gradle`, `settings.gradle`, wrapper | Root build, `buildSrc/`, `gradle/libs.versions.toml` |
 | `application.properties.example` | `application.yml` per service, `deploy/.env.example` |
 | Backend `package.json`, `package-lock.json` | Removed (a Java project did not need them) |
+| `uploads/` | Removed; avatars are stored by `identity-service` in a Docker volume |
 | `finance_tracker/README.md`, `finance_tracker_client/README.md` | Moved almost unchanged, so they **still describe v1** |
