@@ -82,6 +82,7 @@ public class AuditLog {
         PASSWORD_RESET,
         AVATAR_CHANGED,
         STEP_UP_OK,
-        STEP_UP_FAILED
+        STEP_UP_FAILED,
+        ACCOUNT_CLOSED
     }
 }

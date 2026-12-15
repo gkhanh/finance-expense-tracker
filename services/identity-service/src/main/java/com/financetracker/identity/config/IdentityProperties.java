@@ -50,7 +50,10 @@ public record IdentityProperties(
 
     public record Avatars(@NotBlank String directory) {}
 
-    public record Kafka(@Min(1) int topicReplicas) {}
+    /** @param retry consumer retries before a message goes to the dead-letter topic */
+    public record Kafka(@Min(1) int topicReplicas, @Valid @NotNull Retry retry) {
+        public record Retry(@NotNull Duration initialInterval, @Min(0) int maxRetries) {}
+    }
 
     public record RateLimits(
             @Valid @NotNull Limit loginPerAccount,
