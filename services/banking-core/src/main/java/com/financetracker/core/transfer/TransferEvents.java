@@ -8,7 +8,7 @@ public final class TransferEvents {
 
     private TransferEvents() {}
 
-    /** A P2P transfer committed. notification-service (M4) tells both customers. */
+    /** A P2P transfer committed. notification-service tells both customers. */
     public record TransferCompleted(UUID transferId, UUID senderId, String senderUsername, UUID recipientId,
                                     String recipientUsername, long amount, String currency, Instant completedAt) {
         public static final String TYPE = "TransferCompleted";

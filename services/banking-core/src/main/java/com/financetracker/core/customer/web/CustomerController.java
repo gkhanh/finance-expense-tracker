@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Lets the sender confirm a recipient before sending ("Send to @bob?"). Exact username only,
  * returning only the username: no search, no ids, no emails, so it cannot be used to list
- * customers. Brute-force probing is limited by the edge rate limits (M5).
+ * customers. Brute-force probing is limited by the edge rate limits.
  */
 @RestController
 public class CustomerController {

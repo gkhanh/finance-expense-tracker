@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Demo money for local runs and tests, until real deposits arrive through the bank (M3).
+ * Demo money without the bank, for local runs and tests.
  *
  * <p>It still goes through the ledger like a real deposit (debit {@code BANK_SETTLEMENT}, credit
  * the wallet), so every invariant holds. The bean does not exist unless

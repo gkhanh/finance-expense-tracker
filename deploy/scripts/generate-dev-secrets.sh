@@ -5,7 +5,7 @@
 #
 # Safe to run again: only missing values and "change-me..." placeholders are replaced.
 # Never change OTP_PEPPER or TOTP_ENCRYPTION_KEY once users exist: existing codes and 2FA
-# secrets would stop working. On a server, secrets come from AWS SSM Parameter Store (M5).
+# secrets would stop working. On a server, secrets come from AWS SSM Parameter Store.
 set -eu
 
 DEPLOY_DIR="$(cd "$(dirname "$0")/.." && pwd)"
