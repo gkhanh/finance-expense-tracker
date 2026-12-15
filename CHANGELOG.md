@@ -15,6 +15,8 @@ Becomes 1.0.0 together with M5, when both have run on AWS.
 ### Fixed
 - 502 from about 470 requests a second: Nginx now reuses its connections to the services.
 - Emails were limited to 25 a second by the sending job; now limited by the mail server.
+- The first `docker compose up --build` on a new machine could fail: the service images now take turns
+  on the shared Gradle cache.
 
 ## [Unreleased] – M5 observability, deployment, backups, hardening
 Becomes 0.6.0 when the deployment has run in a real AWS account.

@@ -11,7 +11,9 @@ COPY gradle gradle
 COPY buildSrc buildSrc
 COPY libs libs
 COPY services services
-RUN --mount=type=cache,target=/root/.gradle \
+# "locked": Compose builds the services at the same time, and Gradle cannot share its cache
+# between containers. One waits for the other instead of failing.
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     chmod +x gradlew && ./gradlew --no-daemon :services:notification-service:bootJar
 RUN java -Djarmode=tools -jar services/notification-service/build/libs/app.jar \
         extract --layers --destination /layers
