@@ -4,6 +4,7 @@ import com.financetracker.core.ledger.AccountStatus;
 import com.financetracker.core.ledger.AccountType;
 import com.financetracker.core.ledger.EntryType;
 import com.financetracker.core.ledger.StatementLine;
+import com.financetracker.core.ledger.SystemPosting;
 import com.financetracker.core.shared.web.Db;
 import com.financetracker.money.CurrencyCode;
 import com.financetracker.money.Money;
@@ -39,6 +40,23 @@ public class LedgerRepository {
         public Money balanceMoney() {
             return Money.of(balance, currency);
         }
+    }
+
+    public List<SystemPosting> postingsBetween(UUID accountId, Instant from, Instant to) {
+        return jdbc.sql("""
+                        SELECT e.id, e.type, e.reference_id, p.amount, p.currency, p.created_at
+                        FROM postings p JOIN journal_entries e ON e.id = p.entry_id
+                        WHERE p.account_id = :account AND p.created_at >= :from AND p.created_at < :to
+                        ORDER BY p.created_at, p.id
+                        """)
+                .param("account", accountId)
+                .param("from", Db.ts(from))
+                .param("to", Db.ts(to))
+                .query((rs, n) -> new SystemPosting(rs.getObject("id", UUID.class),
+                        EntryType.valueOf(rs.getString("type")), rs.getObject("reference_id", UUID.class),
+                        Money.of(rs.getLong("amount"), CurrencyCode.parse(rs.getString("currency"))),
+                        Db.instant(rs, "created_at")))
+                .list();
     }
 
     /** Creates the wallet unless the owner already has one (the unique index decides). */

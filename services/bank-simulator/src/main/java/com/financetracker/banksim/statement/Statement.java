@@ -23,7 +23,7 @@ public class Statement {
     public enum Direction { CREDIT, DEBIT }
 
     public record Line(UUID id, Direction direction, long amount, String currency, String counterparty,
-                       String reference, Instant createdAt) {}
+                       String reference, UUID transactionId, Instant createdAt) {}
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -33,10 +33,12 @@ public class Statement {
         this.clock = clock;
     }
 
-    public void add(Direction direction, long amount, String currency, String counterparty, String reference) {
+    public void add(Direction direction, long amount, String currency, String counterparty, String reference,
+                    UUID transactionId) {
         jdbc.sql("""
-                        INSERT INTO statement_lines (id, direction, amount, currency, counterparty, reference, created_at)
-                        VALUES (:id, :direction, :amount, :currency, :counterparty, :reference, :now)
+                        INSERT INTO statement_lines (id, direction, amount, currency, counterparty, reference,
+                                                     transaction_id, created_at)
+                        VALUES (:id, :direction, :amount, :currency, :counterparty, :reference, :transaction, :now)
                         """)
                 .param("id", UUID.randomUUID())
                 .param("direction", direction.name())
@@ -44,6 +46,7 @@ public class Statement {
                 .param("currency", currency)
                 .param("counterparty", counterparty)
                 .param("reference", reference)
+                .param("transaction", transactionId)
                 .param("now", Db.ts(clock.instant()))
                 .update();
     }
@@ -57,7 +60,7 @@ public class Statement {
                 .param("to", Db.ts(to))
                 .query((rs, n) -> new Line(rs.getObject("id", UUID.class), Direction.valueOf(rs.getString("direction")),
                         rs.getLong("amount"), rs.getString("currency"), rs.getString("counterparty"),
-                        rs.getString("reference"), Db.instant(rs, "created_at")))
+                        rs.getString("reference"), rs.getObject("transaction_id", UUID.class), Db.instant(rs, "created_at")))
                 .list();
     }
 

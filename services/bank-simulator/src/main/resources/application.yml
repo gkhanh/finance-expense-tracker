@@ -51,3 +51,4 @@ bank:
     response-delay-ms: ${BANK_CHAOS_RESPONSE_DELAY_MS:0}
     duplicate-webhooks: ${BANK_CHAOS_DUPLICATE_WEBHOOKS:false}
     shuffle-webhooks: ${BANK_CHAOS_SHUFFLE_WEBHOOKS:false}
+    lose-webhooks: ${BANK_CHAOS_LOSE_WEBHOOKS:false}

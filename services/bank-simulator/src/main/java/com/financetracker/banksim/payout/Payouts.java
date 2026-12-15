@@ -129,7 +129,8 @@ public class Payouts {
                     .update();
             if (status == Status.SETTLED) {
                 statement.add(Statement.Direction.DEBIT, payout.amount(), payout.currency(),
-                        payout.beneficiaryName() + " " + payout.beneficiaryAccount(), payout.reference());
+                        payout.beneficiaryName() + " " + payout.beneficiaryAccount(), payout.reference(),
+                        payout.id());
             }
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("payoutId", payout.id());

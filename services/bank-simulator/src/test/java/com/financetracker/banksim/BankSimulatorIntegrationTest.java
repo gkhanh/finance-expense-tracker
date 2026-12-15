@@ -278,7 +278,7 @@ class BankSimulatorIntegrationTest {
     void duplicateChaosSendsTheSameEventTwice() {
         var defaults = chaos.get();
         chaos.set(new com.financetracker.banksim.config.BankProperties.Chaos(
-                defaults.payoutFailureRate(), defaults.settleDelayMs(), 0, true, false));
+                defaults.payoutFailureRate(), defaults.settleDelayMs(), 0, true, false, false));
         String number = json(http.post().uri("/v1/virtual-accounts").contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("customerRef", UUID.randomUUID().toString())).retrieve().toEntity(String.class))
                 .path("accountNumber").asString();
@@ -290,6 +290,31 @@ class BankSimulatorIntegrationTest {
 
         assertThat(RECEIVER.accepted).hasSize(2);
         assertThat(RECEIVER.accepted.get(0).eventId()).isEqualTo(RECEIVER.accepted.get(1).eventId());
+    }
+
+    @Test
+    void aLostWebhookLeavesTheMoneyOnTheStatementWithItsTransactionId() {
+        var defaults = chaos.get();
+        chaos.set(new com.financetracker.banksim.config.BankProperties.Chaos(
+                defaults.payoutFailureRate(), defaults.settleDelayMs(), 0, false, false, true));
+        String number = json(http.post().uri("/v1/virtual-accounts").contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("customerRef", UUID.randomUUID().toString())).retrieve().toEntity(String.class))
+                .path("accountNumber").asString();
+        String transactionId = json(http.post().uri("/v1/simulate/incoming-transfers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("accountNumber", number, "amount", 10_000, "senderName", "A"))
+                .retrieve().toEntity(String.class)).path("transactionId").asString();
+
+        webhooks.deliverDue();
+
+        assertThat(RECEIVER.accepted).isEmpty();
+        JsonNode statement = json(http.get().uri("/v1/statement?from={from}&to={to}",
+                clock.now.minusSeconds(60).toString(), clock.now.plusSeconds(60).toString())
+                .retrieve().toEntity(String.class));
+        assertThat(statement).anySatisfy(line -> {
+            assertThat(line.path("reference").asString()).isEqualTo(number);
+            assertThat(line.path("transactionId").asString()).isEqualTo(transactionId);
+        });
     }
 
     private ResponseEntity<String> postPayout(String key, Map<String, Object> body) {
