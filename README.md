@@ -77,6 +77,7 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
 ```
 
 ## Learning docs
+- **Start here:** [reading guide](docs/README.md) · [v1 compared with today](docs/v1-review.md)
 - [01 – The problem](docs/01-problem.md) and [02 – Money flow and the ledger](docs/02-money-flow.md)
 - [Architecture decisions](docs/adr/README.md)
 - Per milestone: what was built, why, failure scenarios, interview Q&A, rebuild steps:
