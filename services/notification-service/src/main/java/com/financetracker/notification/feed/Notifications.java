@@ -88,6 +88,13 @@ public class Notifications {
                 .param("now", Db.ts(clock.instant())).param("user", userId).update();
     }
 
+    /** The whole feed and its emails, also those not sent yet. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteAll(UUID userId) {
+        jdbc.sql("DELETE FROM emails WHERE user_id = :user").param("user", userId).update();
+        jdbc.sql("DELETE FROM notifications WHERE user_id = :user").param("user", userId).update();
+    }
+
     private static Notification map(ResultSet rs, int n) throws SQLException {
         return new Notification(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("title"),
                 rs.getString("body"), Db.instant(rs, "created_at"), Db.instant(rs, "read_at"));
