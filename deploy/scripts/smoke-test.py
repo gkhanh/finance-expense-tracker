@@ -309,4 +309,32 @@ check("every staff action is recorded",
 status, _, body = call("GET", "/api/admin/audit-log?username=" + admin_name, token=admin_token)
 check("security events come from identity-service", status == 200 and "ROLE_CHANGED" in body, body[:300])
 
+# ---------------- M4: closing an account ----------------
+carol_name, carol_token = new_signed_in_user()
+wait_for_wallet(carol_token)
+call("POST", "/api/sandbox/top-up", {"amount": 5_000}, token=carol_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+
+
+def close_account():
+    return call("POST", "/api/accounts/me/closure", {}, token=carol_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+
+
+status, _, body = close_account()
+check("an account with money cannot be closed", status == 422 and "balance_not_zero" in body, body)
+call("POST", "/api/transfers", {"toUsername": bob_name, "amount": 5_000, "currency": "VND"}, token=carol_token,
+     headers={"Idempotency-Key": str(uuid.uuid4())})
+status, _, body = close_account()
+check("the empty account is closed", status == 200 and json.loads(body)["status"] == "CLOSED", body)
+
+
+def register_as(username, address):
+    return call("POST", "/api/auth/register", {"username": username, "email": address, "password": password})[0]
+
+
+status = wait_until(lambda: call("POST", "/api/auth/login", {"login": carol_name, "password": password})[0],
+                    lambda s: s == 401, timeout=20)
+check("identity-service erased the user: the old login is refused", status == 401, status)
+check("the username is never given out again", register_as(carol_name, "other_" + carol_name + "@example.com") == 409)
+check("the email can register again", register_as("smoke_" + uuid.uuid4().hex[:8], carol_name + "@example.com") == 201)
+
 print("All smoke checks passed for user", me["id"])
