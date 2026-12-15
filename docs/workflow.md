@@ -59,6 +59,6 @@ Deployment, restore, alerts and secrets: [runbooks](runbooks/README.md).
 | A Gradle test task finishes in seconds with `FROM-CACHE` | Results came from the build cache; use `--rerun-tasks --no-build-cache` to really run them |
 | Compose fails with "set X in deploy/.env" | Run `deploy/scripts/generate-dev-secrets.sh` |
 | banking-core started from the IDE: "permission denied" or "must be owner" in a migration | Its tables belong to `core_owner`. Set `SPRING_FLYWAY_USER=core_owner` and `SPRING_FLYWAY_PASSWORD` (`CORE_DB_OWNER_PASSWORD` in `deploy/.env`) |
-| 429 with code `rate_limited` | Nginx: more than 20 requests a second (5 for sign-in) from your address. `EDGE_API_RATE`, `EDGE_SIGNIN_RATE` |
+| 429 with code `rate_limited` | Nginx: more than 20 requests a second (5 for sign-in) from your address. See `web/nginx/default.conf` |
 | "Too many attempts" while testing registration | 10 per hour and address. The smoke test clears the `rl:*` keys in Redis |
 | `banking-core` returns 401 for every token | identity-service is down, so its JWKS cannot be fetched; check `IDENTITY_JWKS_URI` |

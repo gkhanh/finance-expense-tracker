@@ -3,6 +3,19 @@
 All notable changes per release. Format based on [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] – M6 load test, scaling, interview pack
+Becomes 1.0.0 together with M5, when both have run on AWS.
+### Added
+- Load test with k6 against a separate copy of the stack (`deploy/scripts/load-test.sh`): 2,000
+  customers, 1,100 requests a second, no errors, 95% of transfers under 10 ms on one computer.
+- Overlay for several machines (`docker-compose.scale.yml`) and a Terraform stack with load balancer,
+  Auto Scaling and RDS for one afternoon (never applied yet).
+- Learning guide, interview pack, scaling notes; `deploy/scripts/chaos.sh` for the failure drills.
+
+### Fixed
+- 502 from about 470 requests a second: Nginx now reuses its connections to the services.
+- Emails were limited to 25 a second by the sending job; now limited by the mail server.
+
 ## [Unreleased] – M5 observability, deployment, backups, hardening
 Becomes 0.6.0 when the deployment has run in a real AWS account.
 ### Added
@@ -13,7 +26,7 @@ Becomes 0.6.0 when the deployment has run in a real AWS account.
   overlay with Caddy for HTTPS, GitHub workflow through OIDC and SSM, Terraform for one EC2 server.
 - Avatars in S3 when `AVATAR_S3_BUCKET` is set.
 - Nightly backups with checksums, `restore.sh`, a restore drill that checks the ledger.
-- Request limits per address in Nginx (`EDGE_API_RATE`, `EDGE_SIGNIN_RATE`).
+- Request limits per address in Nginx: 20 a second, 5 for sign-in, with bursts.
 - A second accepted webhook secret during a rotation (`BANK_WEBHOOK_SECRET_PREVIOUS`).
 - Runbooks; ADR-017 to ADR-019; M5 learning notes.
 

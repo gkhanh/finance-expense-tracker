@@ -359,7 +359,7 @@ sound; the enforcement was missing.
 | An emailed code works even if an authenticator app is set up | Whoever controls the mailbox can reset the password and pass 2FA | `LoginService.verify` |
 | Rate limits stop working if Redis is down (chosen on purpose) | Password guessing is unlimited during that time | `RateLimiter` |
 | Registration says when a username or email is taken | Reveals who has an account | `RegistrationService` |
-| Never deployed to a real AWS account | HTTPS, rollback and backups were only rehearsed on a laptop | `docs/runbooks/deploy.md` |
+| Never deployed to a real AWS account | HTTPS, rollback, backups and several servers were only rehearsed on one computer | `docs/runbooks/` |
 
 Closed since 0.5 (M5): the application no longer owns the ledger tables.
 
