@@ -46,3 +46,6 @@ deploy/secrets/
 
 # The commit running on the server (deploy/scripts/deploy.sh)
 deploy/.release
+
+# Local copies of the nightly backups (deploy/scripts/backup.sh)
+deploy/backups/

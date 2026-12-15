@@ -25,3 +25,24 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 echo 'export AWS_DEFAULT_REGION=${region}' > /etc/profile.d/finance-tracker.sh
 git clone https://github.com/${repository}.git /opt/finance-tracker
+
+# Nightly backup at 20:00 UTC (03:00 in Vietnam, after the 02:00 reconciliation).
+cat > /etc/systemd/system/finance-tracker-backup.service <<'UNIT'
+[Unit]
+Description=Finance Tracker backup
+[Service]
+Type=oneshot
+Environment=AWS_DEFAULT_REGION=${region}
+ExecStart=/opt/finance-tracker/deploy/scripts/backup.sh
+UNIT
+cat > /etc/systemd/system/finance-tracker-backup.timer <<'UNIT'
+[Unit]
+Description=Finance Tracker backup, every night
+[Timer]
+OnCalendar=*-*-* 20:00:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now finance-tracker-backup.timer
