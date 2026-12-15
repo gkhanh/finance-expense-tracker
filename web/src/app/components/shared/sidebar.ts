@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { SocialAuthService } from '@abacritt/angularx-social-login';
 import { AuthService } from '../../services/auth';
@@ -12,17 +12,25 @@ import { NotificationService } from '../../services/notification.service';
     <nav class="sidebar">
       <div class="logo">FINANCE<span>PRO</span></div>
       <ul>
-        <li routerLink="/dashboard" routerLinkActive="active">Overview</li>
-        <li routerLink="/send" routerLinkActive="active">Send money</li>
-        <li routerLink="/deposit" routerLinkActive="active">Add money</li>
-        <li routerLink="/withdraw" routerLinkActive="active">Withdraw</li>
-        <li routerLink="/history" routerLinkActive="active">History</li>
-        <li routerLink="/notifications" routerLinkActive="active">
-          Notifications
-          @if (unread() > 0) {
-            <span class="badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</span>
+        @if (staff()) {
+          <li routerLink="/admin/operations" routerLinkActive="active">Operations</li>
+          <li routerLink="/admin/customers" routerLinkActive="active">Customers</li>
+          @if (admin()) {
+            <li routerLink="/admin/activity" routerLinkActive="active">Activity</li>
           }
-        </li>
+        } @else {
+          <li routerLink="/dashboard" routerLinkActive="active">Overview</li>
+          <li routerLink="/send" routerLinkActive="active">Send money</li>
+          <li routerLink="/deposit" routerLinkActive="active">Add money</li>
+          <li routerLink="/withdraw" routerLinkActive="active">Withdraw</li>
+          <li routerLink="/history" routerLinkActive="active">History</li>
+          <li routerLink="/notifications" routerLinkActive="active">
+            Notifications
+            @if (unread() > 0) {
+              <span class="badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</span>
+            }
+          </li>
+        }
         <li routerLink="/settings" routerLinkActive="active">Settings</li>
         <li (click)="onLogout()" class="logout-item">Sign out</li>
       </ul>
@@ -83,10 +91,14 @@ export class SidebarComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
 
   readonly unread = this.notifications.unread;
+  readonly staff = computed(() => this.auth.isStaff());
+  readonly admin = computed(() => this.auth.isAdmin());
 
   /** Every page has its own sidebar, so each navigation refreshes the count. No polling. */
   ngOnInit(): void {
-    this.notifications.refreshUnread();
+    if (!this.staff()) {
+      this.notifications.refreshUnread();
+    }
   }
 
   /** Revokes the session on the server (the refresh token family), not just in this tab. */

@@ -96,6 +96,24 @@ public class Ledger {
     }
 
     /**
+     * Changes a wallet's status under the row lock that every transfer and withdrawal takes: a
+     * movement either finishes before the change or sees it. CLOSED is final.
+     *
+     * @return the status before
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public AccountStatus changeStatus(UUID walletId, AccountStatus status) {
+        AccountStatus before = lockWallets(List.of(walletId)).get(walletId).status();
+        if (before == AccountStatus.CLOSED && status != AccountStatus.CLOSED) {
+            throw new IllegalStateException("Wallet " + walletId + " is closed for good");
+        }
+        if (before != status) {
+            repository.updateWalletStatus(walletId, status);
+        }
+        return before;
+    }
+
+    /**
      * Writes one balanced journal entry and updates the cached wallet balances.
      *
      * @param referenceId the business event (transfer id, ...); posting the same type and

@@ -2,6 +2,7 @@
   "/api/auth": { "target": "http://localhost:8081", "secure": false, "logLevel": "warn" },
   "/api/users": { "target": "http://localhost:8081", "secure": false, "logLevel": "warn" },
   "/api/avatars": { "target": "http://localhost:8081", "secure": false, "logLevel": "warn" },
+  "/api/admin/audit-log": { "target": "http://localhost:8081", "secure": false, "logLevel": "warn" },
   "/.well-known": { "target": "http://localhost:8081", "secure": false },
   "/api/notifications": {
     "target": "http://localhost:8084",

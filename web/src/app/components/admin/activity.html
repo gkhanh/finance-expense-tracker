@@ -1,0 +1,66 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Activity</h1>
+        <p>Who did what. Neither list can be edited.</p>
+      </div>
+    </header>
+
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+
+    <section class="card">
+      <h2>Staff actions</h2>
+      @if (actions.length === 0) {
+        <p class="empty">No staff actions yet.</p>
+      } @else {
+        <table class="actions-log">
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>On</th><th>Details</th></tr></thead>
+          <tbody>
+            @for (a of actions; track a.id) {
+              <tr>
+                <td>{{ a.createdAt | date: 'medium' }}</td>
+                <td>{{ a.adminUsername }}</td>
+                <td>{{ a.action }}</td>
+                <td class="muted">{{ a.target }}</td>
+                <td>{{ a.details }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Security events</h2>
+      <form class="inline" (ngSubmit)="search()">
+        <div class="form-group">
+          <label for="username">Username (empty for everyone)</label>
+          <input id="username" name="username" [(ngModel)]="username" maxlength="64" autocomplete="off" />
+        </div>
+        <button class="btn-secondary" type="submit">Show</button>
+      </form>
+      <table class="security-log">
+        <thead><tr><th>When</th><th>User</th><th>Event</th><th>IP address</th><th>Details</th></tr></thead>
+        <tbody>
+          @for (e of entries; track e.id) {
+            <tr>
+              <td>{{ e.createdAt | date: 'medium' }}</td>
+              <td>{{ e.username ?? '–' }}</td>
+              <td>{{ e.event }}</td>
+              <td>{{ e.ip ?? '–' }}</td>
+              <td class="muted">{{ e.details ?? '' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (hasMore) {
+        <button class="btn-secondary more" type="button" (click)="loadMore()">Load more</button>
+      }
+    </section>
+  </main>
+</div>

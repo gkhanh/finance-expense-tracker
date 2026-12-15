@@ -1,0 +1,22 @@
+/* Tables and filters of the staff pages. Layout, buttons and alerts come from the shared styles. */
+
+section.card { margin-bottom: 24px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; color: #94a3b8; font-weight: 500; font-size: 0.85rem; }
+th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; }
+td { color: #e2e8f0; }
+.number { text-align: right; white-space: nowrap; }
+.muted { color: #64748b; font-size: 0.85rem; }
+.bad { color: #f87171; font-weight: 600; }
+.inline { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.inline .form-group { margin-bottom: 0; }
+td input {
+  width: 100%;
+  min-width: 180px;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+}

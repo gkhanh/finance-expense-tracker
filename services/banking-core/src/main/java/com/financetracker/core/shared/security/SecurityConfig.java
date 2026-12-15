@@ -30,8 +30,9 @@ import org.springframework.security.web.SecurityFilterChain;
  * rotation works without downtime.
  *
  * <p>Stateless, no CSRF (bearer tokens are never sent automatically by browsers), no CORS (the
- * browser reaches the API through the same origin via Nginx). Every {@code /api} endpoint needs
- * the CUSTOMER role; the user is always the token's {@code sub}, never an id from the request.
+ * browser reaches the API through the same origin via Nginx). {@code /api/admin} is for staff,
+ * every other {@code /api} endpoint for customers; a customer is always the token's {@code sub},
+ * never an id from the request.
  */
 @Configuration
 public class SecurityConfig {
@@ -51,6 +52,11 @@ public class SecurityConfig {
                         // Called by the bank, not by users: authenticated by its HMAC signature
                         // (bank module), not by a JWT. Nginx does not route it from the internet.
                         .requestMatchers(HttpMethod.POST, "/webhooks/bank").permitAll()
+                        // Staff (docs/design/M4.md): FINANCE works with money differences, only
+                        // ADMIN touches customers and reads who did what. First match wins.
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/customers/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/actions").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**").hasAnyRole("FINANCE", "ADMIN")
                         .requestMatchers("/api/**").hasRole("CUSTOMER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt

@@ -39,6 +39,16 @@ class DepositIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void aBankThatIsDownIsA503AndNotOurError() {
+        FakeBank.get().mode(FakeBank.PayoutMode.ERROR);
+
+        Response response = api.get("/api/deposits/account").bearer(newCustomer().token()).send();
+
+        assertThat(response.status()).isEqualTo(503);
+        assertThat(response.field("code")).isEqualTo("bank_unavailable");
+    }
+
+    @Test
     void aBankTransferCreditsTheWallet() {
         TestCustomer alice = newCustomer();
         UUID tx = UUID.randomUUID();

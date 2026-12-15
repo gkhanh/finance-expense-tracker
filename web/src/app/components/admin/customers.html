@@ -1,0 +1,48 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Customers</h1>
+        <p>Find a customer by their exact username.</p>
+      </div>
+    </header>
+
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+
+    <section class="card">
+      <form class="inline" (ngSubmit)="find()">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" [(ngModel)]="username" maxlength="64" autocomplete="off" required />
+        </div>
+        <button class="btn-primary" type="submit" [disabled]="busy || !username.trim()">Find</button>
+      </form>
+    </section>
+
+    @if (customer; as c) {
+      <section class="card customer">
+        <h2>&#64;{{ c.username }}</h2>
+        <p>Balance {{ formatVnd(c.balance) }} · <span [class.bad]="c.status !== 'ACTIVE'">{{ c.status }}</span></p>
+        @if (canFreeze && c.status !== 'CLOSED') {
+          <div class="form-group">
+            <label for="reason">Reason (kept in the activity log)</label>
+            <input id="reason" name="reason" [(ngModel)]="reason" maxlength="500" />
+          </div>
+          @if (c.status === 'ACTIVE') {
+            <p class="hint">
+              A frozen customer cannot send or withdraw, and others cannot send to them. Bank deposits
+              still arrive. A withdrawal they already requested is still paid out.
+            </p>
+            <button class="btn-primary" type="button" (click)="setStatus('FROZEN')" [disabled]="busy || !reason.trim()">Freeze</button>
+          } @else {
+            <button class="btn-primary" type="button" (click)="setStatus('ACTIVE')" [disabled]="busy || !reason.trim()">Unfreeze</button>
+          }
+        }
+      </section>
+    }
+  </main>
+</div>

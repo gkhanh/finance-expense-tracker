@@ -7,9 +7,9 @@ import com.financetracker.core.ledger.AccountType;
 import com.financetracker.core.ledger.EntryType;
 import com.financetracker.core.ledger.Ledger;
 import com.financetracker.core.ledger.SystemPosting;
+import com.financetracker.core.recon.ReconIssue.Kind;
+import com.financetracker.core.recon.ReconRun;
 import com.financetracker.core.recon.internal.ReconRepository.Finding;
-import com.financetracker.core.recon.internal.ReconRepository.Kind;
-import com.financetracker.core.recon.internal.ReconRepository.Run;
 import com.financetracker.core.recon.internal.StatementMatcher.Difference;
 import com.financetracker.core.recon.internal.StatementMatcher.Movement;
 import com.financetracker.core.shared.config.CoreProperties;
@@ -78,7 +78,7 @@ public class ReconciliationService {
      *
      * @throws BankClient.BankUnavailableException if the bank does not answer; nothing is stored
      */
-    public Run run(LocalDate day) {
+    public ReconRun run(LocalDate day) {
         Instant from = startOf(day);
         Instant to = startOf(day.plusDays(1));
         Instant lookFrom = startOf(day.minusDays(LOOK_BACK_DAYS));
@@ -89,7 +89,7 @@ public class ReconciliationService {
         return transactions.execute(tx -> compareAndStore(day, from, to, lookFrom, bankSide));
     }
 
-    private Run compareAndStore(LocalDate day, Instant from, Instant to, Instant lookFrom, List<Movement> bankSide) {
+    private ReconRun compareAndStore(LocalDate day, Instant from, Instant to, Instant lookFrom, List<Movement> bankSide) {
         Instant now = clock.instant();
         // Our side up to now, so running an old day again finds what was booked late.
         Instant lookTo = now.isAfter(to) ? now.plusSeconds(1) : to;
@@ -116,7 +116,8 @@ public class ReconciliationService {
 
         List<Movement> bankDay = bankSide.stream().filter(m -> within(m.at(), from, to)).toList();
         List<Movement> ledgerDay = ledgerSide.stream().filter(m -> within(m.at(), from, to)).toList();
-        Run run = new Run(day, bankDay.size(), ledgerDay.size(), net(bankDay), net(ledgerDay), found.size(), now);
+        ReconRun run = new ReconRun(day, bankDay.size(), ledgerDay.size(), net(bankDay), net(ledgerDay),
+                found.size(), now);
         repository.saveRun(run);
         if (found.isEmpty()) {
             log.info("Reconciliation of {}: {} bank lines, no differences", day, bankDay.size());
@@ -126,7 +127,8 @@ public class ReconciliationService {
         return run;
     }
 
-    LocalDate today() {
+    /** Today in the bank's time zone. */
+    public LocalDate today() {
         return LocalDate.ofInstant(clock.instant(), zone);
     }
 
