@@ -1,0 +1,79 @@
+# Production overlay for one server. Used by deploy/scripts/deploy.sh, on top of the normal file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app up -d
+#
+# Differences: released images instead of local builds, only Caddy reachable from outside,
+# HTTPS, secure cookie, JSON logs, no demo money unless SANDBOX_ENABLED=true is set on purpose.
+services:
+  identity-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in deploy/.env}/identity-service:${IMAGE_TAG:?set by deploy.sh}
+    ports: !reset []
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      REFRESH_COOKIE_SECURE: "true"
+
+  banking-core:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in deploy/.env}/banking-core:${IMAGE_TAG:?set by deploy.sh}
+    ports: !reset []
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      SANDBOX_ENABLED: ${SANDBOX_ENABLED:-false}
+
+  bank-simulator:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in deploy/.env}/bank-simulator:${IMAGE_TAG:?set by deploy.sh}
+    ports: !reset []
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+
+  notification-service:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in deploy/.env}/notification-service:${IMAGE_TAG:?set by deploy.sh}
+    ports: !reset []
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+
+  web:
+    build: !reset null
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in deploy/.env}/web:${IMAGE_TAG:?set by deploy.sh}
+    ports: !reset []
+    volumes:
+      - ./nginx/realip.conf:/etc/nginx/conf.d/realip.conf:ro
+
+  # TLS. Gets and renews the certificate by itself; needs ports 80 and 443 and a DNS name.
+  caddy:
+    profiles: ["app"]
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. Losing this volume means asking Let's Encrypt again, which has a weekly limit.
+      - caddy-data:/data
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+
+  # Reach these through an SSM port forward (docs/runbooks/deploy.md), never from the internet.
+  postgres:
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
+  prometheus:
+    ports: !reset []
+  alertmanager:
+    ports: !reset []
+  grafana:
+    ports: !reset []
+
+volumes:
+  caddy-data:

@@ -1,0 +1,6 @@
+# TLS in front of Nginx. Caddy redirects HTTP to HTTPS and replaces any X-Forwarded-For a client sends.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:80
+}

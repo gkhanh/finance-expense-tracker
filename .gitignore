@@ -43,3 +43,6 @@ legacy-local-config/
 
 # Local secrets created by deploy/scripts/generate-dev-secrets.sh
 deploy/secrets/
+
+# The commit running on the server (deploy/scripts/deploy.sh)
+deploy/.release
