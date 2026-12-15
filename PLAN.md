@@ -76,7 +76,7 @@ Split by **consistency boundary**, not by noun (ADR-001).
 | Topic | Producer | Consumers | Key |
 |---|---|---|---|
 | `identity.events` (UserRegistered, UserClosed) | identity | core, notification | userId |
-| `banking.events` (TransferCompleted, DepositReceived, WithdrawalRequested, WithdrawalCompleted, WithdrawalFailed) | core | notification | userId of the affected customer |
+| `banking.events` (TransferCompleted, DepositReceived, WithdrawalRequested, WithdrawalCompleted, WithdrawalFailed, AccountClosed) | core | notification, identity (AccountClosed) | userId of the affected customer |
 | `*.dlq` | any consumer | ops | original key |
 
 6 partitions per topic. Keying by userId keeps one customer's events in order.
@@ -154,7 +154,7 @@ entries, stuck-withdrawal job and step-up 2FA.
 are harmless; a failed withdrawal returns the funds and the ledger explains it line by line.
 
 **M4 – Notifications, reconciliation, back office (v0.5).** Slices:
-1. `notifications`: notification-service (email + in-app feed, DLQ). *Backend done.*
+1. `notifications`: notification-service (email + in-app feed, DLQ).
 2. `notifications-web`: feed page and unread count.
 3. `transfer-step-up`: step-up 2FA for large transfers (section 3; missed in M3).
 4. `reconciliation`: daily comparison of the bank statement with the ledger.

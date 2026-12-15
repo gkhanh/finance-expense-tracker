@@ -355,16 +355,15 @@ sound; the enforcement was missing.
 
 | Gap | Risk | Where |
 |---|---|---|
-| **Large transfers do not ask for 2FA again.** `PLAN.md` requires it from 10,000,000 ₫; it was postponed to M3 and then only added to withdrawals | A stolen token can send up to 100,000,000 ₫ a day | `TransferService` |
-| Withdrawals ask again only from 10,000,000 ₫; `PLAN.md` says always | Rule and code disagree | `application.yml` |
+| Step-up 2FA is per transfer: many transfers just under 10,000,000 ₫ pass without a new code | A stolen token can still send up to the daily limit of 100,000,000 ₫ | `StepUp` |
 | An emailed code works even if an authenticator app is set up | Whoever controls the mailbox can reset the password and pass 2FA | `LoginService.verify` |
 | Rate limits stop working if Redis is down (chosen on purpose) | Password guessing is unlimited during that time | `RateLimiter` |
 | Registration says when a username or email is taken | Reveals who has an account | `RegistrationService` |
-| Reconciliation, admin screens, notification screen, account closure | Problems are visible only in the database | M4 |
 | The app's database user owns the ledger tables | The app could remove the append-only protection | M5 |
 | No HTTPS, not deployed, speed not measured | Runs locally only | M5, M6 |
 
-The first row is a requirement that got lost, not a decision. Fix it first.
+Closed in 0.5: step-up for large transfers, reconciliation, admin and notification screens,
+account closure.
 
 ---
 
@@ -410,4 +409,4 @@ The first row is a requirement that got lost, not a decision. Fix it first.
 | `application.properties.example` | `application.yml` per service, `deploy/.env.example` |
 | Backend `package.json`, `package-lock.json` | Removed (a Java project did not need them) |
 | `uploads/` | Removed; avatars are stored by `identity-service` in a Docker volume |
-| `finance_tracker/README.md`, `finance_tracker_client/README.md` | Moved almost unchanged, so they **still describe v1** |
+| `finance_tracker/README.md`, `finance_tracker_client/README.md` | Moved almost unchanged, then rewritten in 0.5 |
