@@ -47,7 +47,7 @@ horizontally, Kafka partitioning, indexes and keyset pagination; not from exotic
 Split by **consistency boundary**, not by noun (ADR-001).
 
 ```
- Browser (Angular) ──HTTPS──► Nginx edge (TLS, routing, rate limit)   [scale test: AWS ALB]
+ Browser (Angular) ──HTTPS──► Nginx edge (routing, rate limit)   [TLS: Caddy; scale test: AWS ALB]
                                  │ /api/auth/*, /api/users/*   │ /api/*
                                  ▼                              ▼
                         identity-service                 banking-core (modular monolith)
@@ -118,12 +118,13 @@ AWS (EC2, S3, SSM Parameter Store; ALB + Auto Scaling + RDS for the scale test),
 ```
 CLAUDE.md, PLAN.md, CHANGELOG.md
 settings.gradle, build.gradle, gradle.properties, gradle/libs.versions.toml, buildSrc/
-libs/            common-money, common-events, common-outbox, common-web
+libs/            common-money
 services/        identity-service, banking-core, notification-service, bank-simulator
 web/             Angular app
-deploy/          docker-compose.yml, postgres/, nginx/, prometheus/, grafana/, k6/, terraform/
-docs/            01-problem.md, 02-money-flow.md, 03-data-model.md, 04-architecture.md,
-                 adr/, design/, learn/, runbooks/, interview/
+deploy/          docker-compose*.yml, scripts/, postgres/, nginx/, caddy/, prometheus/, alertmanager/,
+                 grafana/, k6/, terraform/
+docs/            learning-guide.md, 01-problem.md, 02-money-flow.md, architecture.md, workflow.md,
+                 test-plan.md, adr/, design/, learn/, runbooks/, interview/
 .github/workflows/
 ```
 

@@ -74,17 +74,7 @@ alternatives. Most asked: 001 (service split), 004 (outbox), 008 (ledger), 009 (
 
 When two disagree: **code and tests > `architecture.md` > learning note > design > `PLAN.md`.**
 
-## 4. Known errors in the existing docs
-
-| Where | It says | Actually |
-|---|---|---|
-| `../README.md` diagram, `../PLAN.md` | Nginx does TLS | Caddy in front of it does, in production only |
-| `../PLAN.md` | Spring Data JPA | Plain SQL with `JdbcClient` (ADR-007) |
-| `learn/M0.md` to `learn/M3.md`, first lines | `feature/*` and `release/*` branches | Deleted after merging; use the tags |
-| `../PLAN.md`, ADR-001 | Shared `common-events` and similar libraries | Only `common-money` exists |
-| `workflow.md`, `test-plan.md`, `../CLAUDE.md` | `JAVA_HOME="$HOME/.jdks/temurin-25"` | That folder is missing on your Mac. Use `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` |
-
-## 5. Reading the code
+## 4. Reading the code
 
 Follow one request from the outside in, not folder by folder. For a transfer:
 
@@ -103,7 +93,7 @@ git log --reverse --first-parent --oneline v1-expense-tracker..dev   # the story
 git show <commit>                                                   # one step, with its reason
 ```
 
-## 6. Check yourself
+## 5. Check yourself
 
 Answer aloud without looking. If one fails, read the linked note.
 
