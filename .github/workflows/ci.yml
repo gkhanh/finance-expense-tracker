@@ -92,7 +92,12 @@ jobs:
         run: sh deploy/scripts/generate-dev-secrets.sh
 
       - name: Validate compose file
-        run: docker compose -f deploy/docker-compose.yml --profile app config -q
+        run: docker compose -f deploy/docker-compose.yml --profile app --profile monitoring config -q
+
+      - name: Test the alert rules
+        run: |
+          docker run --rm -v "$PWD/deploy/prometheus:/rules" -w /rules --entrypoint promtool \
+            prom/prometheus:v3.17.0 test rules alerts.test.yml
 
       - name: Build images, start everything and wait for healthchecks
         run: docker compose -f deploy/docker-compose.yml --profile app up -d --build --wait --wait-timeout 600

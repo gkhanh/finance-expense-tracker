@@ -70,6 +70,11 @@ The back office needs a staff account. Register a new user (staff have no wallet
 | Kafka | `localhost:29092` |
 | Redis | `localhost:6379` |
 | Mailpit (caught emails) | http://localhost:8025 |
+| Grafana (user `admin`, `GRAFANA_PASSWORD` in `deploy/.env`) | http://localhost:3300 |
+| Prometheus, Alertmanager | http://localhost:9090, http://localhost:9093 |
+
+The last two rows need the monitoring profile:
+`docker compose -f deploy/docker-compose.yml --profile app --profile monitoring up -d --wait`.
 
 ## Repository layout
 ```

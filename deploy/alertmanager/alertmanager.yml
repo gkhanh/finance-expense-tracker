@@ -1,0 +1,24 @@
+# Template: Alertmanager cannot read environment variables, so the container's start command
+# replaces the @...@ values (see docker-compose.yml).
+route:
+  receiver: email
+  group_by: [alertname, application]
+  group_wait: 15s
+  group_interval: 5m
+  repeat_interval: 12h
+
+receivers:
+  - name: email
+    email_configs:
+      - to: "@ALERT_EMAIL_TO@"
+        from: "@ALERT_EMAIL_FROM@"
+        smarthost: "@MAIL_HOST@:@MAIL_PORT@"
+        auth_username: "@MAIL_USERNAME@"
+        auth_password: "@MAIL_PASSWORD@"
+        require_tls: @MAIL_STARTTLS@
+        send_resolved: true
+
+# One service down is the cause; do not also report its symptoms.
+inhibit_rules:
+  - source_matchers: [alertname = ServiceDown]
+    target_matchers: [severity = warning]

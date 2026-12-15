@@ -1,0 +1,22 @@
+# Scrapes the four services inside the Docker network (Compose profile "monitoring").
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - identity-service:8081
+          - banking-core:8082
+          - bank-simulator:8083
+          - notification-service:8084

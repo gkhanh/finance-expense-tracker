@@ -1,0 +1,69 @@
+# What a person must act on. Symptoms, not causes: "requests fail", not "CPU is high".
+# Tests: alerts.test.yml. Gauges read from a database are equal on every instance, hence max().
+groups:
+  - name: finance-tracker
+    rules:
+      - alert: ServiceDown
+        expr: up{job="services"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} does not answer"
+          action: "docker compose ps and logs; if a deployment just ran, roll back."
+
+      - alert: HighErrorRate
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{outcome="SERVER_ERROR"}[5m]))
+            / sum by (application) (rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.application }}: {{ $value | humanizePercentage }} of requests fail"
+          action: "Search its logs for ERROR, then for the request id of one failure."
+
+      - alert: SlowTransfers
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(http_server_requests_seconds_bucket{uri="/api/transfers", method="POST"}[5m]))) > 0.3
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "95% of transfers take up to {{ $value | humanizeDuration }}"
+          action: "Check waiting connections (Hikari pending) and locks in Postgres."
+
+      - alert: OutboxStuck
+        expr: max by (application) (outbox_oldest_age_seconds) > 60
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.application }} has not published an event for {{ $value | humanizeDuration }}"
+          action: "Is Kafka up? Nothing is lost: the rows are sent when it is back."
+
+      - alert: EventsDeadLettered
+        expr: sum by (application, topic) (increase(events_dead_lettered_total[15m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.application }} could not process a message of {{ $labels.topic }}"
+          action: "Read the message and its exception header in the dead-letter topic, fix, replay."
+
+      - alert: ReconciliationIssues
+        expr: max(recon_issues_open) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value }} differences between the bank and the ledger"
+          action: "Open Operations in the back office."
+
+      - alert: PayoutsNeedAttention
+        expr: max(withdrawals_attention) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} payouts retry or wait too long"
+          action: "Is the bank down? The list is under Operations in the back office."
+
+      - alert: EmailsDelayed
+        expr: max(emails_oldest_pending_age_seconds) > 600
+        labels: { severity: warning }
+        annotations:
+          summary: "An email has been waiting for {{ $value | humanizeDuration }}"
+          action: "Check the mail server and emails.last_error in the notification database."
