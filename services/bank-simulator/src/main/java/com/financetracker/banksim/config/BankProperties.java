@@ -32,11 +32,14 @@ public record BankProperties(
      *                          times out although the bank already has the payout
      * @param duplicateWebhooks send every webhook twice
      * @param shuffleWebhooks   send due webhooks in random order
+     * @param loseWebhooks      book incoming transfers but never report them: only
+     *                          reconciliation can find the difference
      */
     public record Chaos(
             @DecimalMin("0.0") @DecimalMax("1.0") double payoutFailureRate,
             @Min(0) long settleDelayMs,
             @Min(0) long responseDelayMs,
             boolean duplicateWebhooks,
-            boolean shuffleWebhooks) {}
+            boolean shuffleWebhooks,
+            boolean loseWebhooks) {}
 }

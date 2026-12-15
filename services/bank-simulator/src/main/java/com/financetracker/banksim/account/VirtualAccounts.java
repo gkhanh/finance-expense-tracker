@@ -1,6 +1,7 @@
 package com.financetracker.banksim.account;
 
 import com.financetracker.banksim.config.BankProperties;
+import com.financetracker.banksim.config.ChaosSettings;
 import com.financetracker.banksim.statement.Statement;
 import com.financetracker.banksim.web.ApiException;
 import com.financetracker.banksim.web.Db;
@@ -38,12 +39,15 @@ public class VirtualAccounts {
     private final Clock clock;
     private final Statement statement;
     private final Webhooks webhooks;
+    private final ChaosSettings chaos;
 
-    public VirtualAccounts(JdbcClient jdbc, Clock clock, Statement statement, Webhooks webhooks) {
+    public VirtualAccounts(JdbcClient jdbc, Clock clock, Statement statement, Webhooks webhooks,
+                           ChaosSettings chaos) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.statement = statement;
         this.webhooks = webhooks;
+        this.chaos = chaos;
     }
 
     /** The same customer always gets the same number, however often this is called. */
@@ -78,7 +82,10 @@ public class VirtualAccounts {
             throw new ApiException(HttpStatus.NOT_FOUND, "account_not_found", "No such account.");
         }
         UUID transactionId = UUID.randomUUID();
-        statement.add(Statement.Direction.CREDIT, amount, "VND", senderName, accountNumber);
+        statement.add(Statement.Direction.CREDIT, amount, "VND", senderName, accountNumber, transactionId);
+        if (chaos.get().loseWebhooks()) {
+            return transactionId;   // the money is here, but Finance Tracker never hears about it
+        }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("transactionId", transactionId);
         data.put("accountNumber", accountNumber);
