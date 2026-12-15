@@ -112,6 +112,13 @@ public class WithdrawalRepository {
                 .param("cutoff", Db.ts(cutoff)).param("limit", limit).query(WithdrawalRepository::map).list();
     }
 
+    public boolean hasOpen(UUID userId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM withdrawals WHERE user_id = :user AND status IN ('REQUESTED', 'SENT'))")
+                .param("user", userId)
+                .query(Boolean.class)
+                .single();
+    }
+
     /** Not final, and created before {@code cutoff} or still refused after {@code attempts} tries. */
     public List<Withdrawal> findOpen(Instant cutoff, int attempts, int limit) {
         return jdbc.sql("""

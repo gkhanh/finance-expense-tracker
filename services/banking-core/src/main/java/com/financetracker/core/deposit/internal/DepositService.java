@@ -3,6 +3,7 @@ package com.financetracker.core.deposit.internal;
 import com.financetracker.core.bank.BankClient;
 import com.financetracker.core.bank.BankWebhookHandler;
 import com.financetracker.core.deposit.DepositEvents.DepositReceived;
+import com.financetracker.core.ledger.AccountStatus;
 import com.financetracker.core.ledger.AccountType;
 import com.financetracker.core.ledger.EntryType;
 import com.financetracker.core.ledger.Ledger;
@@ -94,8 +95,8 @@ public class DepositService implements BankWebhookHandler {
     }
 
     /**
-     * {@code deposit.received}: book it, or park it as UNMATCHED when the account number is not
-     * ours (reconciliation, M4, deals with those). Runs in the webhook's inbox transaction.
+     * {@code deposit.received}: book it, or park it as UNMATCHED when the account number is
+     * not ours or its wallet is closed (reconciliation shows those to a person). Runs in the webhook's inbox transaction.
      */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
@@ -108,7 +109,10 @@ public class DepositService implements BankWebhookHandler {
 
         Optional<UUID> owner = jdbc.sql("SELECT user_id FROM virtual_accounts WHERE account_number = :n")
                 .param("n", accountNumber).query(UUID.class).optional();
-        Optional<Wallet> wallet = owner.flatMap(ledger::findWallet);
+        // Under the lock: an account that is being closed right now is either still open or closed.
+        Optional<Wallet> wallet = owner.flatMap(ledger::findWallet)
+                .map(found -> ledger.lockWallets(List.of(found.id())).get(found.id()))
+                .filter(found -> found.status() != AccountStatus.CLOSED);
         UUID depositId = UUID.randomUUID();
         int inserted = jdbc.sql("""
                         INSERT INTO deposits (id, user_id, bank_transaction_id, account_number, amount, currency,
@@ -132,7 +136,7 @@ public class DepositService implements BankWebhookHandler {
             return;
         }
         if (wallet.isEmpty()) {
-            log.warn("Deposit {} to unknown account {} parked as UNMATCHED", bankTransactionId, accountNumber);
+            log.warn("Deposit {} to unknown or closed account {} parked as UNMATCHED", bankTransactionId, accountNumber);
             return;
         }
         PostedEntry entry = ledger.post(EntryType.DEPOSIT, depositId, List.of(

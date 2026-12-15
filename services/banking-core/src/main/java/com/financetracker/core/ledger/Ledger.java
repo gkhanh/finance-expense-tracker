@@ -119,6 +119,7 @@ public class Ledger {
      * @param referenceId the business event (transfer id, ...); posting the same type and
      *                    reference twice throws {@link DuplicateEntryException}
      * @throws InsufficientFundsException if a wallet would go below zero
+     * @throws AccountClosedException     if a wallet is closed
      * @throws IllegalArgumentException   if the legs do not balance or name unknown accounts
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -134,7 +135,12 @@ public class Ledger {
         // Lock the wallets (system accounts are never locked: see V1 schema, "hot account").
         List<UUID> walletIds = accounts.values().stream().filter(AccountRow::isWallet).map(AccountRow::id).toList();
         Map<UUID, Money> balances = new LinkedHashMap<>();
-        lockWallets(walletIds).forEach((id, wallet) -> balances.put(id, wallet.balance()));
+        lockWallets(walletIds).forEach((id, wallet) -> {
+            if (wallet.status() == AccountStatus.CLOSED) {
+                throw new AccountClosedException();
+            }
+            balances.put(id, wallet.balance());
+        });
 
         Instant now = now();
         UUID entryId = UUID.randomUUID();

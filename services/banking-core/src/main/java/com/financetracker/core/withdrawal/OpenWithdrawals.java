@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Read API of the withdrawal module for the back office. */
+/** Read API of the withdrawal module, for the back office and for closing an account. */
 @Service
 public class OpenWithdrawals {
 
@@ -29,6 +29,12 @@ public class OpenWithdrawals {
         this.withdrawals = withdrawals;
         this.rules = properties.withdrawals();
         this.clock = clock;
+    }
+
+    /** True while a payout of this customer is not final: its money may still come back. */
+    @Transactional(readOnly = true)
+    public boolean existFor(UUID userId) {
+        return withdrawals.hasOpen(userId);
     }
 
     /** Not finished, and either old or refused by the bank again and again. Oldest first. */
