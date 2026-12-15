@@ -6,7 +6,9 @@ import com.financetracker.notification.feed.Notifications;
 import com.financetracker.notification.recipient.Recipients;
 import com.financetracker.notification.support.IntegrationTestBase;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -55,6 +57,17 @@ class EmailSenderIntegrationTest extends IntegrationTestBase {
         sender.sendDue();
         assertThat(emailStatus(user)).isEqualTo("SENT");
         assertThat(mailer.sentTo(address)).hasSize(1);
+    }
+
+    /** Found by the load test: one batch per run was 25 emails a second, however fast the mail server. */
+    @Test
+    void aBacklogIsSentInOneRunAndNothingTwice() {
+        List<String> addresses = IntStream.range(0, 120).mapToObj(i -> unique("backlog") + "@example.com").toList();
+        addresses.forEach(this::queued);
+
+        sender.sendAllDue();
+
+        assertThat(addresses).allSatisfy(address -> assertThat(mailer.sentTo(address)).hasSize(1));
     }
 
     @Test
