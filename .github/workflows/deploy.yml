@@ -82,11 +82,9 @@ jobs:
         env:
           INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
         run: |
-          case "$COMMIT" in *[!0-9a-f]*|"") echo "Not a commit id"; exit 1;; esac
-          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name AWS-RunShellScript \
-            --comment "Deploy $COMMIT" --timeout-seconds 600 \
-            --parameters "commands=['/opt/finance-tracker/deploy/scripts/load-secrets.sh && /opt/finance-tracker/deploy/scripts/deploy.sh $COMMIT']" \
-            --query Command.CommandId --output text)
+          # This document accepts a commit id and nothing else (deploy/terraform/single-ec2).
+          id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name finance-tracker-deploy \
+            --comment "Deploy $COMMIT" --parameters "Commit=$COMMIT" --query Command.CommandId --output text)
           status=Pending
           while [ "$status" = Pending ] || [ "$status" = InProgress ] || [ "$status" = Delayed ]; do
             sleep 5
