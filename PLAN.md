@@ -126,7 +126,10 @@ docs/            01-problem.md, 02-money-flow.md, 03-data-model.md, 04-architect
 .github/workflows/
 ```
 
-## 8. Milestones (each ends with tests green, ADRs, `docs/learn/Mx.md`, and a release)
+## 8. Milestones (each ends with tests green, ADRs, `docs/learn/Mx.md`, and a tag)
+Versions 0.x are development milestones; **1.0 is the first release**. A large milestone is built
+in slices, one `feature/m<N>-<topic>` branch each.
+
 **M0 – Foundation (v0.1).** Gradle multi-project, docker-compose (Postgres, Kafka, Redis, Mailpit),
 `common-money` with unit and property tests, CI, problem and money-flow docs, ADRs 001–003.
 *Done when:* `docker compose up` starts healthy infra; `./gradlew build` and CI are green.
@@ -149,14 +152,24 @@ entries, stuck-withdrawal job and step-up 2FA.
 *Done when:* timeout-after-success gives no double payout; duplicate and out-of-order webhooks
 are harmless; a failed withdrawal returns the funds and the ledger explains it line by line.
 
-**M4 – Notifications, reconciliation, back office (v0.5).** notification-service (email + in-app
-feed, DLQ); daily reconciliation; admin screens for recon issues, stuck withdrawals, account
-freeze and audit log.
-*Done when:* an injected mismatch is detected and shown in the admin UI.
+**M4 – Notifications, reconciliation, back office (v0.5).** Slices:
+1. `m4-notifications`: notification-service (email + in-app feed, DLQ). *Backend done.*
+2. `m4-notifications-web`: feed page and unread count.
+3. `m4-transfer-step-up`: step-up 2FA for large transfers (section 3; missed in M3).
+4. `m4-reconciliation`: daily comparison of the bank statement with the ledger.
+5. `m4-back-office`: admin screens for recon issues, stuck withdrawals, account freeze and audit log.
+6. `m4-account-closure`: close an account at balance 0 and anonymise the user (moved from M1 and M2).
 
-**M5 – Hardening and EC2 deployment (v0.6).** Observability (Prometheus, Grafana, trace ids across
-HTTP and Kafka), production images, CI deploy to EC2 with health gate and rollback, HTTPS, SSM
-secrets, S3 avatars and backups, restore runbook, edge rate limits.
+*Done when:* a money event shows up in the feed and by email, and still does after a mail outage;
+a large transfer without a recent second factor is refused; an injected mismatch is detected and
+shown in the admin UI; a frozen account cannot send money; an account with money cannot be closed.
+
+**M5 – Hardening and EC2 deployment (v0.6).** Slices:
+1. `m5-observability`: Prometheus, Grafana, trace ids across HTTP and Kafka.
+2. `m5-deploy`: production images, CI deploy to EC2 with health gate and rollback, HTTPS, SSM secrets.
+3. `m5-backups`: S3 avatars and backups, restore runbook.
+4. `m5-hardening`: edge rate limits, separate database migration role, webhook secret rotation.
+
 *Done when:* the public HTTPS URL works end to end, main deploys automatically, restore drill documented.
 
 **M6 – Scale test and interview pack (v1.0).** k6 at 2,000 virtual users (p95 < 300 ms on writes)
@@ -167,4 +180,4 @@ interview pack in `docs/interview/`.
 - Unit + integration tests (Testcontainers) green locally and in CI.
 - No money arithmetic outside `Money`.
 - An ADR for every non-obvious decision.
-- `docs/learn/Mx.md` written; `CHANGELOG.md` updated; release branch merged to `main` and tagged.
+- `docs/learn/Mx.md` written; `CHANGELOG.md` updated; `dev` merged to `main` and tagged.
