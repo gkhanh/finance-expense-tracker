@@ -1,0 +1,14 @@
+
+# ---------------- Data server ----------------
+export DB_HOST=${db_host}
+DATA_HOST="$(hostname -I | awk '{ print $1 }')"
+export DATA_HOST
+
+# The databases and roles, with the same script that the Postgres container runs at its first start.
+# The RDS administrator is not a superuser: createrole_self_grant lets it create a database for a role it made.
+docker run --rm --env-file deploy/.env --env PGHOST="$DB_HOST" --env POSTGRES_USER=postgres \
+  --env PGOPTIONS="-c createrole_self_grant=set,inherit" \
+  --volume /opt/finance-tracker/deploy/postgres/init:/init:ro postgres:16.16-alpine \
+  sh -c 'PGPASSWORD="$POSTGRES_SUPERUSER_PASSWORD" sh /init/01-create-databases.sh'
+
+docker compose $files up -d kafka kafka-init redis mailpit

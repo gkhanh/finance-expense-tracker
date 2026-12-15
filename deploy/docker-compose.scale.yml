@@ -1,0 +1,35 @@
+# Overlay for the scale test (deploy/terraform/scale-test): the same containers on several machines.
+#
+#   files="-f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.scale.yml"
+#   data machine:   docker compose $files up -d kafka kafka-init redis mailpit
+#   app machines:   docker compose $files up -d --no-deps web identity-service banking-core notification-service
+#
+# DB_HOST is the managed Postgres, DATA_HOST the data machine. These ports are open inside the
+# private network only (security groups).
+services:
+  identity-service:
+    environment:
+      IDENTITY_DB_URL: jdbc:postgresql://${DB_HOST:?}:5432/identity
+      REDIS_HOST: ${DATA_HOST:?}
+      KAFKA_BOOTSTRAP_SERVERS: ${DATA_HOST:?}:29092
+      MAIL_HOST: ${DATA_HOST:?}
+      AVATAR_S3_BUCKET: ${AVATAR_S3_BUCKET:-}
+  banking-core:
+    environment:
+      CORE_DB_URL: jdbc:postgresql://${DB_HOST:?}:5432/core
+      KAFKA_BOOTSTRAP_SERVERS: ${DATA_HOST:?}:29092
+  notification-service:
+    environment:
+      NOTIFICATION_DB_URL: jdbc:postgresql://${DB_HOST:?}:5432/notification
+      KAFKA_BOOTSTRAP_SERVERS: ${DATA_HOST:?}:29092
+      MAIL_HOST: ${DATA_HOST:?}
+  web:
+    ports: !override ["${WEB_PORT:-80}:80"]
+  kafka:
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://${DATA_HOST:?}:29092
+    ports: !override ["29092:29092"]
+  redis:
+    ports: !override ["6379:6379"]
+  mailpit:
+    ports: !override ["1025:1025"]
