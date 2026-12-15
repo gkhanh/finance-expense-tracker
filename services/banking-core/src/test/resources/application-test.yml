@@ -12,6 +12,8 @@ banking:
   withdrawals:
     # Tests run the dispatcher and the stuck check by hand, so nothing races them.
     jobs-enabled: false
+  recon:
+    job-enabled: false
   kafka:
     retry:
       initial-interval: 100ms
