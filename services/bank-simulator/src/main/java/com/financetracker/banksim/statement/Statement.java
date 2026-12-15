@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Finance Tracker's account statement at the bank. Every movement of real money writes a line:
- * CREDIT when a customer's transfer arrives, DEBIT when a payout settles. Reconciliation (M4)
+ * CREDIT when a customer's transfer arrives, DEBIT when a payout settles. Reconciliation
  * compares these lines with the ledger.
  */
 @Component

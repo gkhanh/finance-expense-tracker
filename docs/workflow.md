@@ -2,7 +2,8 @@
 
 ## Prerequisites
 
-- JDK 25 (Temurin) for Gradle: `export JAVA_HOME="$HOME/.jdks/temurin-25"` on this machine.
+- JDK 25 (Temurin) for Gradle: `export JAVA_HOME="$HOME/.jdks/temurin-25"`
+  (on a Mac: `export JAVA_HOME=$(/usr/libexec/java_home -v 25)`).
 - Docker (Compose v2) — the integration tests start containers with Testcontainers.
 - Node 24 for the web app; Python 3 for the smoke test; `openssl` for the secrets script.
 

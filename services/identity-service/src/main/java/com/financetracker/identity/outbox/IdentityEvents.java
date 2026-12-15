@@ -13,7 +13,7 @@ public final class IdentityEvents {
 
     private IdentityEvents() {}
 
-    /** A new customer exists. banking-core reacts by opening their wallet (M2). */
+    /** A new customer exists. banking-core reacts by opening their wallet. */
     public record UserRegistered(UUID userId, String username, String email, Instant registeredAt) {
         public static final String TYPE = "UserRegistered";
     }

@@ -13,7 +13,7 @@ and balances that always reconcile, at a load of thousands of concurrent users.
 
 ## Architecture
 ```
- Browser (Angular) ──HTTPS──► Nginx edge (TLS, routing, rate limit)
+ Browser (Angular) ──HTTPS──► Nginx edge (routing, rate limit)   [production: Caddy in front, for TLS]
                                  │ /api/auth/*          │ /api/*
                                  ▼                      ▼
                         identity-service          banking-core (modular monolith)
@@ -80,7 +80,7 @@ The last two rows need the monitoring profile:
 
 ## Repository layout
 ```
-libs/        shared libraries (common-money, ...)
+libs/        common-money: exact money arithmetic
 services/    identity-service, banking-core, notification-service, bank-simulator
 web/         Angular app
 deploy/      docker compose, infra config, k6, terraform

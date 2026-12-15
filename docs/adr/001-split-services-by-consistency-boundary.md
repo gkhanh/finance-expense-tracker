@@ -61,6 +61,7 @@ is not called on every request.
 - ⚠️ Kafka and four deployables cost memory on a small EC2 (see M5 sizing).
 - ⚠️ Shared event classes (`libs/common-events`) couple producers and consumers at build time.
   Accepted for now; a schema registry is the next step if teams split.
+  *(Later: this library was never built; each service has its own event classes.)*
 
 ## How to explain it in one breath
 "I split along consistency and failure boundaries, not along nouns. Everything that must be

@@ -11,7 +11,9 @@ COPY buildSrc buildSrc
 COPY libs libs
 COPY services services
 # The cache mount keeps downloaded dependencies between builds (not stored in the image).
-RUN --mount=type=cache,target=/root/.gradle \
+# "locked": Compose builds the services at the same time, and Gradle cannot share its cache
+# between containers. One waits for the other instead of failing.
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     chmod +x gradlew && ./gradlew --no-daemon :services:identity-service:bootJar
 # Split the jar into layers: dependencies change rarely, our code changes often. Docker then
 # re-ships only the small application layer on a typical release.

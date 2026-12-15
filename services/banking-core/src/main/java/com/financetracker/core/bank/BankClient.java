@@ -62,7 +62,7 @@ public interface BankClient {
     }
 
     /** The bank did not answer, or answered with a 5xx. Reaches a client as 503, not as our bug. */
-    class BankUnavailableException extends ApiException {
+    final class BankUnavailableException extends ApiException {
         private final String detail;
 
         public BankUnavailableException(String detail, Throwable cause) {
