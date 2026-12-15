@@ -134,7 +134,9 @@ public final class FakeBank {
             JsonNode body = method.equals("POST")
                     ? TestApi.JSON.readTree(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8))
                     : null;
-            if (method.equals("POST") && path.equals("/v1/virtual-accounts")) {
+            if (method.equals("POST") && path.equals("/v1/virtual-accounts") && mode == PayoutMode.ERROR) {
+                respond(exchange, 500, "{\"code\":\"internal_error\"}");
+            } else if (method.equals("POST") && path.equals("/v1/virtual-accounts")) {
                 String number = accountsByCustomer.computeIfAbsent(body.path("customerRef").asString(),
                         ref -> "9704" + accountCounter.incrementAndGet());
                 respond(exchange, 200, TestApi.JSON.writeValueAsString(
