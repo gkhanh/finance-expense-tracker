@@ -25,6 +25,14 @@ dependencies {
     implementation libs.shedlock.spring
     implementation libs.shedlock.jdbc
     implementation libs.googleauth
+    // Avatars in S3 when several instances run. The small HTTP client instead of Netty and Apache.
+    implementation platform(libs.aws.sdk.bom)
+    implementation('software.amazon.awssdk:s3') {
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+        exclude group: 'software.amazon.awssdk', module: 'apache-client'
+        exclude group: 'software.amazon.awssdk', module: 'apache5-client'
+    }
+    implementation 'software.amazon.awssdk:url-connection-client'
 
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'

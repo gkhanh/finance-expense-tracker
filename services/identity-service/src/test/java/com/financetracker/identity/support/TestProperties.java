@@ -27,7 +27,7 @@ public final class TestProperties {
                 new IdentityProperties.Cookie(true),
                 new IdentityProperties.Google(null),
                 "Finance Tracker <no-reply@finance-tracker.local>",
-                new IdentityProperties.Avatars("build/test-avatars"),
+                new IdentityProperties.Avatars("build/test-avatars", null),
                 new IdentityProperties.Kafka(1,
                         new IdentityProperties.Kafka.Retry(Duration.ofMillis(100), 2)),
                 new IdentityProperties.RateLimits(limit, limit, limit, limit, limit, limit, limit));

@@ -8,10 +8,8 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
-import org.springframework.stereotype.Component;
 
 /** Stores avatars as files named by their key. Keys are validated before they reach this class. */
-@Component
 public class FileSystemAvatarStore implements AvatarStore {
 
     private final Path directory;
