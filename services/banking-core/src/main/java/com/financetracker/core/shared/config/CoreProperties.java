@@ -19,6 +19,7 @@ public record CoreProperties(
         @Valid @NotNull Limits limits,
         @Valid @NotNull Sandbox sandbox,
         @Valid @NotNull Kafka kafka,
+        @Valid @NotNull StepUp stepUp,
         @Valid @NotNull Bank bank,
         @Valid @NotNull Withdrawals withdrawals) {
 
@@ -45,6 +46,14 @@ public record CoreProperties(
         }
     }
 
+    /**
+     * When money may only leave with a fresh second factor.
+     *
+     * @param threshold amounts (₫) from here on need it, for transfers and withdrawals alike
+     * @param maxAge    how long ago it may have been proven
+     */
+    public record StepUp(@Positive long threshold, @NotNull Duration maxAge) {}
+
     /** Demo money for local runs (off unless enabled). */
     public record Sandbox(boolean enabled, @Positive long maxTopUp) {
         public Money max() {
@@ -66,12 +75,10 @@ public record CoreProperties(
     /**
      * Withdrawal rules (₫) and the background jobs that drive payouts.
      *
-     * @param stepUpThreshold amounts from here on need a second factor proven within {@code stepUpMaxAge}
      * @param jobsEnabled     the dispatcher and the stuck job; tests run them by hand instead
      * @param stuckAfter      a SENT withdrawal older than this is checked with the bank
      */
-    public record Withdrawals(@Positive long min, @Positive long max, @Positive long stepUpThreshold,
-                              @NotNull Duration stepUpMaxAge, boolean jobsEnabled,
+    public record Withdrawals(@Positive long min, @Positive long max, boolean jobsEnabled,
                               @Positive long dispatchIntervalMs, @NotNull Duration stuckAfter) {
         public Money minAmount() {
             return Money.vnd(min);
@@ -79,10 +86,6 @@ public record CoreProperties(
 
         public Money maxAmount() {
             return Money.vnd(max);
-        }
-
-        public Money stepUpAmount() {
-            return Money.vnd(stepUpThreshold);
         }
     }
 

@@ -11,6 +11,7 @@ import com.financetracker.core.shared.config.CoreProperties;
 import com.financetracker.core.shared.messaging.MessagingConfig;
 import com.financetracker.core.shared.outbox.OutboxWriter;
 import com.financetracker.core.shared.security.CurrentUser;
+import com.financetracker.core.shared.security.StepUp;
 import com.financetracker.core.shared.web.ApiException;
 import com.financetracker.core.withdrawal.WithdrawalEvents.WithdrawalCompleted;
 import com.financetracker.core.withdrawal.WithdrawalEvents.WithdrawalFailed;
@@ -29,7 +30,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,14 +57,16 @@ public class WithdrawalService {
     private final Ledger ledger;
     private final WithdrawalRepository withdrawals;
     private final OutboxWriter outbox;
+    private final StepUp stepUp;
     private final CoreProperties.Withdrawals rules;
     private final Clock clock;
 
     public WithdrawalService(Ledger ledger, WithdrawalRepository withdrawals, OutboxWriter outbox,
-                             CoreProperties properties, Clock clock) {
+                             StepUp stepUp, CoreProperties properties, Clock clock) {
         this.ledger = ledger;
         this.withdrawals = withdrawals;
         this.outbox = outbox;
+        this.stepUp = stepUp;
         this.rules = properties.withdrawals();
         this.clock = clock;
     }
@@ -73,24 +75,15 @@ public class WithdrawalService {
      * Reserves the money and records the withdrawal; the dispatcher sends it to the bank
      * afterwards. Runs in the idempotency layer's transaction, so a retried request with the
      * same key reserves nothing more.
-     *
-     * @param mfaAt when the user last proved their second factor (the token's {@code mfa_at})
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public WithdrawalResponse request(CurrentUser user, Instant mfaAt, WithdrawalRequest request) {
+    public WithdrawalResponse request(CurrentUser user, WithdrawalRequest request) {
         Money amount = Money.vnd(request.amount());
         if (amount.isLessThan(rules.minAmount()) || amount.isGreaterThan(rules.maxAmount())) {
             throw ApiException.unprocessable("amount_out_of_range",
                     "A withdrawal must be between " + rules.minAmount() + " and " + rules.maxAmount() + ".");
         }
-        Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
-        if (!amount.isLessThan(rules.stepUpAmount())
-                && (mfaAt == null || mfaAt.isBefore(now.minus(rules.stepUpMaxAge())))) {
-            // The client asks for a code (identity's step-up), gets a fresh token and retries
-            // with the same Idempotency-Key: this request was rolled back, nothing is reserved.
-            throw new ApiException(HttpStatus.FORBIDDEN, "step_up_required",
-                    "Confirm this withdrawal with a code from your authenticator app.");
-        }
+        stepUp.requireForAmount(user, amount);
         Wallet wallet = ledger.findWallet(user.id()).orElseThrow(() -> ApiException.conflict("account_not_ready",
                 "Your account is being set up. Try again in a moment."));
         Map<UUID, Wallet> locked = ledger.lockWallets(List.of(wallet.id()));

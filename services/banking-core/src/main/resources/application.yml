@@ -67,6 +67,9 @@ banking:
     max-transfer: 50000000          # ₫ per transfer
     daily-outgoing: 100000000       # ₫ per customer per day
     zone: Asia/Ho_Chi_Minh          # when "today" starts for the daily limit
+  step-up:
+    threshold: 10000000             # ₫; transfers and withdrawals from here on need a fresh second factor
+    max-age: 5m
   sandbox:
     # Demo money for local runs until real deposits exist (M3). Never enable in production.
     enabled: ${SANDBOX_ENABLED:false}
@@ -82,8 +85,6 @@ banking:
   withdrawals:
     min: 10000                      # ₫
     max: 50000000                   # ₫ per withdrawal
-    step-up-threshold: 10000000     # ₫; from here on a fresh second factor is needed
-    step-up-max-age: 5m
     jobs-enabled: true
     dispatch-interval-ms: 1000
     stuck-after: 10m
