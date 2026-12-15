@@ -8,6 +8,7 @@ banking:
   bank:
     api-key: test-bank-key
     webhook-secret: test-webhook-secret
+    webhook-secret-previous: test-webhook-secret-of-last-year
     timeout: 1s
   withdrawals:
     # Tests run the dispatcher and the stuck check by hand, so nothing races them.

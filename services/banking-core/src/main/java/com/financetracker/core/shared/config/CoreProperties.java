@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import java.time.ZoneId;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -66,11 +67,18 @@ public record CoreProperties(
      *
      * @param apiKey           sent as {@code Authorization: Bearer} on every call
      * @param webhookSecret    HMAC key of the webhooks the bank sends us
+     * @param webhookSecretPrevious also accepted while the key is being changed; empty otherwise
      * @param timeout          read timeout of a call; after it the answer is unknown, not "no"
      * @param webhookTolerance how far a webhook's signed timestamp may be from our clock
      */
     public record Bank(@NotBlank String baseUrl, @NotBlank String apiKey, @NotBlank String webhookSecret,
-                       @NotNull Duration timeout, @NotNull Duration webhookTolerance) {}
+                       String webhookSecretPrevious, @NotNull Duration timeout, @NotNull Duration webhookTolerance) {
+        /** During a rotation the bank may still sign with the old key. */
+        public List<String> webhookSecrets() {
+            return webhookSecretPrevious == null || webhookSecretPrevious.isBlank()
+                    ? List.of(webhookSecret) : List.of(webhookSecret, webhookSecretPrevious);
+        }
+    }
 
     /**
      * Withdrawal rules (₫) and the background jobs that drive payouts.
