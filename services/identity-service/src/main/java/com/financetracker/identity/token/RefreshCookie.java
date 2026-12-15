@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class RefreshCookie {
 
-    public static final String NAME = "nb_refresh";
+    public static final String NAME = "ft_refresh";
     private static final String PATH = "/api/auth";
 
     private final IdentityProperties properties;
