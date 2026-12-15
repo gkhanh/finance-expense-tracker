@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.financetracker.core.bank.BankClient.BankUnavailableException;
-import com.financetracker.core.recon.internal.ReconRepository.Issue;
-import com.financetracker.core.recon.internal.ReconRepository.Kind;
-import com.financetracker.core.recon.internal.ReconRepository.Run;
-import com.financetracker.core.recon.internal.ReconRepository.Status;
+import com.financetracker.core.recon.ReconIssue;
+import com.financetracker.core.recon.ReconIssue.Kind;
+import com.financetracker.core.recon.ReconIssue.Status;
+import com.financetracker.core.recon.ReconRun;
 import com.financetracker.core.support.FakeBank;
 import com.financetracker.core.support.IntegrationTestBase;
 import com.financetracker.core.support.TestApi.Response;
@@ -78,8 +78,8 @@ class ReconciliationIntegrationTest extends IntegrationTestBase {
         return id;
     }
 
-    private List<Issue> open() {
-        return repository.openOn(day);
+    private List<ReconIssue> open() {
+        return repository.openOn(day).stream().map(open -> repository.find(open.id()).orElseThrow()).toList();
     }
 
     @Test
@@ -90,7 +90,7 @@ class ReconciliationIntegrationTest extends IntegrationTestBase {
         depositWebhook(transaction, accountNumber(alice), 300_000);
         bank.debit(paidWithdrawal(alice, 100_000), 100_000, clock.instant());
 
-        Run run = recon.run(day);
+        ReconRun run = recon.run(day);
 
         assertThat(open()).isEmpty();
         assertThat(run.bankLines()).isEqualTo(2);
@@ -170,7 +170,7 @@ class ReconciliationIntegrationTest extends IntegrationTestBase {
 
         recon.run(day);
 
-        assertThat(open()).extracting(Issue::kind)
+        assertThat(open()).extracting(ReconIssue::kind)
                 .containsExactlyInAnyOrder(Kind.AMOUNT_MISMATCH, Kind.MISSING_AT_BANK);
     }
 
