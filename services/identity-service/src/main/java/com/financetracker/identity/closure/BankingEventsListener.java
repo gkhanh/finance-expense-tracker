@@ -51,6 +51,7 @@ class BankingEventsListener {
             }
             return closure.close(event.uuid("userId"));
         });
+        log.info("Handled {} {}", event.eventType(), event.eventId());
         // After the commit: a file cannot be rolled back. If this fails, a file nobody can find by
         // user remains, which is logged and not worth failing the event for.
         avatar.ifPresent(key -> {

@@ -51,6 +51,10 @@ public class ReconRepository {
                 .update();
     }
 
+    long countOpen() {
+        return jdbc.sql("SELECT COUNT(*) FROM recon_issues WHERE status = 'OPEN'").query(Long.class).single();
+    }
+
     /** Does nothing if the issue is known, so one that a person resolved stays resolved. */
     void insertIfNew(Finding finding, Instant now) {
         jdbc.sql("""

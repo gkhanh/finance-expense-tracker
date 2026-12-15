@@ -97,6 +97,7 @@ class EventsListener {
             }
             effect.run();
         });
+        log.info("Handled {} {}", event.eventType(), event.eventId());
     }
 
     /** 1234567 → "1.234.567 ₫" (Vietnamese grouping). Formatting only: no arithmetic on money. */

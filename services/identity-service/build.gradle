@@ -20,6 +20,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // /actuator/prometheus; scraped inside the Docker network, never routed by Nginx.
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     implementation libs.shedlock.spring
     implementation libs.shedlock.jdbc
     implementation libs.googleauth

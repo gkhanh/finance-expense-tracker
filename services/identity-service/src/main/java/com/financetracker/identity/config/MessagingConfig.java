@@ -2,6 +2,8 @@ package com.financetracker.identity.config;
 
 import com.financetracker.identity.messaging.MalformedEventException;
 import com.financetracker.identity.outbox.IdentityEvents;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.util.stream.Stream;
 import javax.sql.DataSource;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
@@ -52,11 +54,15 @@ public class MessagingConfig {
 
     /** Same policy as banking-core: retry transient errors, dead-letter the rest; malformed at once. */
     @Bean
-    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka, IdentityProperties properties) {
+    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka, IdentityProperties properties,
+                                          MeterRegistry metrics) {
+        // Registered at 0 now: Prometheus cannot see an increase of a counter that starts at 1.
+        Stream.of(BANKING_EVENTS).forEach(topic -> metrics.counter("events.dead.lettered", "topic", topic));
         DeadLetterPublishingRecoverer deadLetters = new DeadLetterPublishingRecoverer(kafka,
                 (record, exception) -> {
                     log.error("Sending {}-{}@{} to the dead-letter topic: {}", record.topic(), record.partition(),
                             record.offset(), exception.toString());
+                    metrics.counter("events.dead.lettered", "topic", record.topic()).increment();
                     return new TopicPartition(record.topic() + DLQ_SUFFIX, record.partition());
                 });
         IdentityProperties.Kafka.Retry retry = properties.kafka().retry();

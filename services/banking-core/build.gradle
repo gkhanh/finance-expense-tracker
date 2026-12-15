@@ -21,6 +21,8 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // /actuator/prometheus; scraped inside the Docker network, never routed by Nginx.
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     // Only the annotations (@ApplicationModule); the structure is verified in a test.
     implementation 'org.springframework.modulith:spring-modulith-api'
     implementation libs.shedlock.spring

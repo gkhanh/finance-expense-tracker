@@ -1,11 +1,13 @@
 package com.financetracker.identity.outbox;
 
+import com.financetracker.identity.web.CorrelationIdFilter;
 import com.financetracker.identity.web.Db;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.MDC;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -53,14 +55,15 @@ public class OutboxWriter {
         envelope.put("payload", payload);
 
         jdbc.sql("""
-                INSERT INTO outbox (id, topic, message_key, event_type, payload, created_at)
-                VALUES (:id, :topic, :key, :eventType, :payload, :createdAt)
+                INSERT INTO outbox (id, topic, message_key, event_type, payload, correlation_id, created_at)
+                VALUES (:id, :topic, :key, :eventType, :payload, :correlationId, :createdAt)
                 """)
                 .param("id", eventId)
                 .param("topic", topic)
                 .param("key", key)
                 .param("eventType", eventType)
                 .param("payload", json.writeValueAsString(envelope))
+                .param("correlationId", MDC.get(CorrelationIdFilter.MDC_KEY))
                 .param("createdAt", Db.ts(occurredAt))
                 .update();
         return eventId;

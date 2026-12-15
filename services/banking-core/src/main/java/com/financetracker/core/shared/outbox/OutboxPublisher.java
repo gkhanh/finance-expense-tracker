@@ -38,14 +38,15 @@ public class OutboxPublisher {
         this.clock = clock;
     }
 
-    private record Row(UUID id, String topic, String key, String eventType, String payload) {}
+    private record Row(UUID id, String topic, String key, String eventType, String payload,
+                       String correlationId) {}
 
     /** @return number of rows published (0 when the outbox is empty) */
     @Transactional
     public int publishBatch(int batchSize) {
         // SKIP LOCKED: rows locked by another publisher are skipped instead of waited for.
         List<Row> rows = jdbc.sql("""
-                SELECT id, topic, message_key, event_type, payload FROM outbox
+                SELECT id, topic, message_key, event_type, payload, correlation_id FROM outbox
                 WHERE published_at IS NULL
                 ORDER BY created_at, id
                 LIMIT :limit
@@ -53,7 +54,8 @@ public class OutboxPublisher {
                 """)
                 .param("limit", batchSize)
                 .query((rs, n) -> new Row(rs.getObject("id", UUID.class), rs.getString("topic"),
-                        rs.getString("message_key"), rs.getString("event_type"), rs.getString("payload")))
+                        rs.getString("message_key"), rs.getString("event_type"), rs.getString("payload"),
+                        rs.getString("correlation_id")))
                 .list();
         if (rows.isEmpty()) {
             return 0;
@@ -64,6 +66,9 @@ public class OutboxPublisher {
             ProducerRecord<String, String> record = new ProducerRecord<>(row.topic(), row.key(), row.payload());
             record.headers().add("eventId", row.id().toString().getBytes(StandardCharsets.UTF_8));
             record.headers().add("eventType", row.eventType().getBytes(StandardCharsets.UTF_8));
+            if (row.correlationId() != null) {
+                record.headers().add("correlationId", row.correlationId().getBytes(StandardCharsets.UTF_8));
+            }
             sends.add(kafka.send(record));
         }
         // Wait for every acknowledgement; any failure throws and rolls back, so rows are retried.
