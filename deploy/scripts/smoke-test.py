@@ -10,8 +10,9 @@ Each milestone adds its own checks at the end.
 """
 import base64, datetime, hashlib, hmac, json, os, re, struct, subprocess, time, urllib.error, urllib.request, uuid
 
-BASE = "http://localhost:8080"
-MAILPIT = "http://localhost:8025"
+# Not "localhost": Windows tries IPv6 first, where Docker does not listen, and loses 2 s per call.
+BASE = "http://127.0.0.1:8080"
+MAILPIT = "http://127.0.0.1:8025"
 
 
 def call(method, path, body=None, token=None, cookie=None, base=BASE, headers=None):
@@ -46,6 +47,17 @@ def check(name, condition, detail=""):
     if not condition:
         raise SystemExit(1)
 
+
+DEPLOY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def in_container(service, command, stdin=""):
+    return subprocess.run(["docker", "compose", "-f", DEPLOY + "/docker-compose.yml", "exec", "-T", service, "sh", "-c",
+                           command], input=stdin, capture_output=True, text=True, check=True).stdout
+
+
+# One run registers six users and the limit is ten an hour per address, so a second run needs clean counters.
+in_container("redis", "R='redis-cli --no-auth-warning -a '$REDIS_PASSWORD; $R --scan --pattern 'rl:*' | xargs -r $R del")
 
 status, headers, body = call("GET", "/login")
 check("index.html served for Angular routes", status == 200 and "<app-root" in body)
@@ -235,12 +247,6 @@ check("notification emails reached Mailpit", any("Withdrawal failed" in x["Subje
       [x["Subject"] for x in bob_mails])
 
 # ---------------- M4: reconciliation and the back office ----------------
-DEPLOY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-
-def in_container(service, command, stdin=""):
-    return subprocess.run(["docker", "compose", "-f", DEPLOY + "/docker-compose.yml", "exec", "-T", service, "sh", "-c",
-                           command], input=stdin, capture_output=True, text=True, check=True).stdout
 
 
 def set_chaos(**changes):
@@ -334,7 +340,9 @@ def register_as(username, address):
 status = wait_until(lambda: call("POST", "/api/auth/login", {"login": carol_name, "password": password})[0],
                     lambda s: s == 401, timeout=20)
 check("identity-service erased the user: the old login is refused", status == 401, status)
-check("the username is never given out again", register_as(carol_name, "other_" + carol_name + "@example.com") == 409)
-check("the email can register again", register_as("smoke_" + uuid.uuid4().hex[:8], carol_name + "@example.com") == 201)
+status = register_as(carol_name, "other_" + carol_name + "@example.com")
+check("the username is never given out again", status == 409, status)
+status = register_as("smoke_" + uuid.uuid4().hex[:8], carol_name + "@example.com")
+check("the email can register again", status == 201, status)
 
 print("All smoke checks passed for user", me["id"])
