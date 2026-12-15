@@ -1,0 +1,20 @@
+.feed { list-style: none; padding: 0; margin: 0; }
+.feed button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 16px;
+    width: 100%;
+    padding: 14px 12px;
+    text-align: left;
+    font: inherit;
+    color: #94a3b8;
+    background: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    cursor: default;
+}
+.feed button.unread { border-left-color: #60a5fa; background: rgba(59, 130, 246, 0.06); cursor: pointer; }
+.feed .title { font-weight: 600; color: #e2e8f0; }
+.feed .time { font-size: 0.85rem; color: #64748b; }
+.feed .body { grid-column: 1 / -1; }

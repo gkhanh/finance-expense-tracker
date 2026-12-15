@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { SocialAuthService } from '@abacritt/angularx-social-login';
 import { AuthService } from '../../services/auth';
+import { NotificationService } from '../../services/notification.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -16,6 +17,12 @@ import { AuthService } from '../../services/auth';
         <li routerLink="/deposit" routerLinkActive="active">Add money</li>
         <li routerLink="/withdraw" routerLinkActive="active">Withdraw</li>
         <li routerLink="/history" routerLinkActive="active">History</li>
+        <li routerLink="/notifications" routerLinkActive="active">
+          Notifications
+          @if (unread() > 0) {
+            <span class="badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</span>
+          }
+        </li>
         <li routerLink="/settings" routerLinkActive="active">Settings</li>
         <li (click)="onLogout()" class="logout-item">Sign out</li>
       </ul>
@@ -63,15 +70,24 @@ import { AuthService } from '../../services/auth';
       color: #60a5fa;
       border-left: 3px solid #60a5fa;
     }
+    .badge { float: right; padding: 1px 8px; border-radius: 999px; background: #3b82f6; color: white; font-size: 0.8rem; }
     .logout-item { margin-top: auto; color: #ef4444; }
     .logout-item:hover { background: rgba(239, 68, 68, 0.1); }
     @media (max-width: 1100px) { .sidebar { display: none; } }
   `],
 })
-export class SidebarComponent {
+export class SidebarComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly socialAuth = inject(SocialAuthService);
   private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationService);
+
+  readonly unread = this.notifications.unread;
+
+  /** Every page has its own sidebar, so each navigation refreshes the count. No polling. */
+  ngOnInit(): void {
+    this.notifications.refreshUnread();
+  }
 
   /** Revokes the session on the server (the refresh token family), not just in this tab. */
   onLogout(): void {
