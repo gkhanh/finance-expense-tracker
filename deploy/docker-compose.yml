@@ -344,10 +344,6 @@ services:
         condition: service_healthy
       notification-service:
         condition: service_healthy
-    environment:
-      # Requests per second from one address; raised only for a load test.
-      EDGE_API_RATE: ${EDGE_API_RATE:-20}
-      EDGE_SIGNIN_RATE: ${EDGE_SIGNIN_RATE:-5}
     ports:
       - "127.0.0.1:8080:80"
 
