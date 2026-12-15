@@ -110,6 +110,8 @@ identity:
   mail-from: ${MAIL_FROM:Finance Tracker <no-reply@finance-tracker.local>}
   avatars:
     directory: ${AVATAR_DIR:./data/avatars}
+    # Region and credentials come from the environment or the instance role, never from here.
+    s3-bucket: ${AVATAR_S3_BUCKET:}
   kafka:
     topic-replicas: ${KAFKA_TOPIC_REPLICAS:1}
     retry:

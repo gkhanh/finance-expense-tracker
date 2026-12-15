@@ -48,7 +48,12 @@ public record IdentityProperties(
         }
     }
 
-    public record Avatars(@NotBlank String directory) {}
+    /** @param s3Bucket used instead of the directory when set: instances behind a balancer share it */
+    public record Avatars(@NotBlank String directory, String s3Bucket) {
+        public boolean inS3() {
+            return s3Bucket != null && !s3Bucket.isBlank();
+        }
+    }
 
     /** @param retry consumer retries before a message goes to the dead-letter topic */
     public record Kafka(@Min(1) int topicReplicas, @Valid @NotNull Retry retry) {

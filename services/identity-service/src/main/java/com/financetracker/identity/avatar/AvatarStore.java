@@ -3,8 +3,8 @@ package com.financetracker.identity.avatar;
 import java.util.Optional;
 
 /**
- * Where avatar bytes live. Local disk for now; M5 adds an S3 implementation so that several
- * instances behind a load balancer see the same files.
+ * Where avatar bytes live: a local folder, or S3 when several instances must see the same files.
+ * {@link AvatarStoreConfig} chooses.
  */
 public interface AvatarStore {
 
