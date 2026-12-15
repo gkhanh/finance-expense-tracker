@@ -12,6 +12,7 @@ import com.financetracker.core.shared.config.CoreProperties;
 import com.financetracker.core.shared.messaging.MessagingConfig;
 import com.financetracker.core.shared.outbox.OutboxWriter;
 import com.financetracker.core.shared.security.CurrentUser;
+import com.financetracker.core.shared.security.StepUp;
 import com.financetracker.core.shared.web.ApiException;
 import com.financetracker.core.transfer.TransferEvents.TransferCompleted;
 import com.financetracker.core.transfer.internal.TransferRepository.TransferRow;
@@ -46,15 +47,17 @@ public class TransferService {
     private final Ledger ledger;
     private final TransferRepository transfers;
     private final OutboxWriter outbox;
+    private final StepUp stepUp;
     private final CoreProperties.Limits limits;
     private final Clock clock;
 
     public TransferService(Customers customers, Ledger ledger, TransferRepository transfers, OutboxWriter outbox,
-                           CoreProperties properties, Clock clock) {
+                           StepUp stepUp, CoreProperties properties, Clock clock) {
         this.customers = customers;
         this.ledger = ledger;
         this.transfers = transfers;
         this.outbox = outbox;
+        this.stepUp = stepUp;
         this.limits = properties.limits();
         this.clock = clock;
     }
@@ -76,6 +79,8 @@ public class TransferService {
             throw ApiException.unprocessable("amount_out_of_range",
                     "A transfer must be between " + limits.min() + " and " + limits.max() + ".");
         }
+
+        stepUp.requireForAmount(user, amount);
 
         // From here on both wallets are locked (in a fixed order) until the transaction ends, so
         // the daily total and the balance cannot change under us.
