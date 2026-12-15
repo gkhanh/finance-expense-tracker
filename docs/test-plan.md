@@ -9,7 +9,7 @@
 | Architecture | Module boundaries of banking-core | Spring Modulith `ApplicationModules.verify()` | yes | no |
 | Web unit | Services, interceptor, components | Angular `ng test` (Vitest) | yes | no |
 | End to end | The whole Compose stack through Nginx | `deploy/scripts/smoke-test.py` | yes (`stack` job) | yes |
-| Load | Throughput and latency targets | k6 (M6) | no, on demand | yes |
+| Load | Throughput and latency targets, ledger correct afterwards | k6, `deploy/scripts/load-test.sh` | no, on demand | yes |
 
 ## What must be tested
 

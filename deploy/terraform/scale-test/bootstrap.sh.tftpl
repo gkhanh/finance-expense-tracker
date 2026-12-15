@@ -1,0 +1,21 @@
+#!/bin/bash
+# Every server: Docker, the files of one commit, the secrets.
+set -euo pipefail
+export HOME=/root AWS_DEFAULT_REGION=${region} SSM_PATH=${ssm_path}
+
+dnf install -y docker git
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64
+curl -fsSL https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64.sha256 \
+  | awk '{ print $1 "  /usr/local/lib/docker/cli-plugins/docker-compose" }' | sha256sum --check
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+systemctl enable --now docker
+
+echo 'export AWS_DEFAULT_REGION=${region}' > /etc/profile.d/finance-tracker.sh
+git clone https://github.com/${repository}.git /opt/finance-tracker
+cd /opt/finance-tracker
+git checkout --quiet --detach ${commit}
+deploy/scripts/load-secrets.sh
+export IMAGE_TAG=${commit}
+files="-f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.scale.yml"

@@ -7,7 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Runs the email sender; off in tests, which call {@link EmailSender#sendDue()} directly. */
+/** Runs the email sender; off in tests, which call {@link EmailSender} directly. */
 @Component
 @ConditionalOnBooleanProperty("notifications.emails.enabled")
 class EmailJobs {
@@ -24,7 +24,7 @@ class EmailJobs {
     @SchedulerLock(name = "notification-email-sender", lockAtMostFor = "PT2M")
     void send() {
         try {
-            sender.sendDue();
+            sender.sendAllDue();
         } catch (RuntimeException e) {
             log.error("Email round failed; the next one retries", e);
         }

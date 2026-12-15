@@ -5,10 +5,13 @@ import com.financetracker.notification.recipient.Recipients;
 import com.financetracker.notification.recipient.Recipients.Recipient;
 import com.financetracker.notification.web.Db;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,12 +25,18 @@ import org.springframework.stereotype.Component;
  * then talk to the slow outside system with no transaction open, then record the result.
  * Delivery is at least once: a crash after the SMTP server accepted the message but before
  * SENT is stored sends it again on the next round.
+ *
+ * <p>Sending is mostly waiting for the mail server, so a batch is sent {@value #PARALLEL} at a time.
+ * One after the other, a batch against a server that times out would also outlive the job's lock.
  */
 @Component
 public class EmailSender {
 
     private static final Logger log = LoggerFactory.getLogger(EmailSender.class);
     private static final int BATCH = 50;
+    private static final int PARALLEL = 10;
+    /** Plus one slow batch, this must stay below the lock time in {@link EmailJobs}. */
+    private static final Duration MAX_RUN = Duration.ofSeconds(30);
 
     private record Claimed(UUID id, UUID userId, String subject, String body, int attempts) {}
 
@@ -46,7 +55,15 @@ public class EmailSender {
         this.clock = clock;
     }
 
-    /** One round; returns how many emails were sent. */
+    /** Batches until nothing is due. With one batch per run, the interval would limit the throughput. */
+    public void sendAllDue() {
+        Instant stop = clock.instant().plus(MAX_RUN);
+        while (sendDue() == BATCH && clock.instant().isBefore(stop)) {
+            // the next batch
+        }
+    }
+
+    /** One batch; returns how many emails were tried. */
     public int sendDue() {
         Instant now = clock.instant();
         List<Claimed> due = jdbc.sql("""
@@ -61,24 +78,26 @@ public class EmailSender {
                 .query((rs, n) -> new Claimed(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class),
                         rs.getString("subject"), rs.getString("body"), rs.getInt("attempts")))
                 .list();
-        int sent = 0;
-        for (Claimed email : due) {
+        try (ExecutorService pool = Executors.newFixedThreadPool(PARALLEL, Thread.ofVirtual().factory())) {
+            due.forEach(email -> pool.execute(() -> send(email)));
+        }   // close() waits for all of them
+        return due.size();
+    }
+
+    private void send(Claimed email) {
+        try {
             Optional<Recipient> to = recipients.find(email.userId());
             if (to.isEmpty()) {
                 // The banking event overtook UserRegistered (different topics): try again later.
                 failed(email, "No email address yet");
-                continue;
+                return;
             }
-            try {
-                mailer.send(to.get().email(), email.subject(), email.body());
-                jdbc.sql("UPDATE emails SET status = 'SENT', sent_at = :now, last_error = NULL WHERE id = :id")
-                        .param("now", Db.ts(clock.instant())).param("id", email.id()).update();
-                sent++;
-            } catch (RuntimeException e) {
-                failed(email, e.getClass().getSimpleName() + ": " + e.getMessage());
-            }
+            mailer.send(to.get().email(), email.subject(), email.body());
+            jdbc.sql("UPDATE emails SET status = 'SENT', sent_at = :now, last_error = NULL WHERE id = :id")
+                    .param("now", Db.ts(clock.instant())).param("id", email.id()).update();
+        } catch (RuntimeException e) {
+            failed(email, e.getClass().getSimpleName() + ": " + e.getMessage());
         }
-        return sent;
     }
 
     private void failed(Claimed email, String error) {

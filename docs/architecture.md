@@ -104,7 +104,7 @@ also freezes customers and reads the logs. Staff have no wallet. Roles are set o
 
 | Concern | Target | How it is met |
 |---|---|---|
-| Load | 2,000 concurrent users, ~1,000 reads/s, ~100 transfers/s | Stateless services, keyset pagination, indexes, Kafka partitions (measured in M6) |
+| Load | 2,000 concurrent users, ~1,000 reads/s, ~100 transfers/s | Stateless services, keyset pagination, indexes, Kafka partitions. Measured on one computer: 0 errors at the goal, about 2,000 transfers/s at most ([scaling](learn/scaling.md)) |
 | Correctness | No double spend, no lost event, balances reconcile | DB constraints and triggers, row locks, idempotency keys, outbox, idempotent consumers |
 | Security | OWASP basics, no account takeover | Mandatory 2FA, RS256 + JWKS, rotating refresh tokens, rate limits per account (Redis) and per address (Nginx), CSP, no secrets in git |
 | Observability | Find any request's logs; hear about problems first | One id from the request to the consumers' logs; Prometheus metrics, eight alerts by email, Grafana |
@@ -113,11 +113,12 @@ also freezes customers and reads the logs. Staff have no wallet. Roles are set o
 
 ## 7. Known limits and next steps
 
-- One Postgres and one Kafka broker: no high availability yet (RDS Multi-AZ in the M6 test).
+- One Postgres and one Kafka broker: no high availability.
+- Many payments to one wallet wait for each other (about 210 a second) and slow down everybody else.
 - The bank is a simulator; a real bank needs its own API format, contract on idempotency keys,
   although rotating its webhook secret already works ([runbook](runbooks/rotate-secrets.md)).
 - Differences are shown, not fixed: booking lost money still needs a developer and a new entry.
 - Step-up is per transfer or withdrawal; many smaller ones are stopped only by the daily limit.
 - banking-core runs its own migrations, so its process holds the password of the table owner.
-- The deployment to AWS is written and rehearsed locally, but has not run in a real account.
+- The deployment to AWS is written and rehearsed locally, but has not run in a real account. The same is true for the stack of the scale test.
 - The outbox relay polls every 0.5 s; change-data-capture would remove the delay (ADR-004).

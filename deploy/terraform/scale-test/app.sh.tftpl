@@ -1,0 +1,6 @@
+
+# ---------------- App server ----------------
+export DB_HOST=${db_host} DATA_HOST=${data_host} AVATAR_S3_BUCKET=${avatar_bucket}
+# The services restart until the data server has created the databases. Several servers starting at
+# once is fine: Flyway takes a lock, the others wait.
+docker compose $files up -d --no-deps web identity-service banking-core notification-service
