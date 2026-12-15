@@ -1,5 +1,8 @@
 # Start here: what changed, and how to read these docs
 
+**New here, or preparing for an interview? Use the [learning guide](learning-guide.md):** 12 steps in order,
+with the problems met on the way. This page is the short overview.
+
 You do not need to read everything. Follow the path that fits the time you have.
 
 ## 1. What changed, in one minute
@@ -24,6 +27,7 @@ Built in this order (each step is one version):
 | M3 | 0.4 | Deposits and withdrawals through a simulated bank |
 | M4 | 0.5 | Notifications, daily reconciliation, back office, account closure |
 | M5 | 0.6 | Metrics and alerts, deployment with rollback, backups, hardening |
+| M6 | 1.0 | Load test, several instances, interview pack |
 
 ## 2. Reading paths
 
@@ -65,6 +69,7 @@ alternatives. Most asked: 001 (service split), 004 (outbox), 008 (ledger), 009 (
 | `design/Mx.md` | What was planned before coding? | Intent; check its "Changes during implementation" |
 | `../PLAN.md` | Where is this going? | Goals only, **not** what exists |
 | `runbooks/*.md` | What do I do when ...? | Commands on the running system |
+| `interview/*.md` | Can I explain it? | Practising |
 | `test-plan.md`, `workflow.md` | How to test, branch, release | Daily work |
 
 When two disagree: **code and tests > `architecture.md` > learning note > design > `PLAN.md`.**

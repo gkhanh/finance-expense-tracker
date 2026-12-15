@@ -9,6 +9,8 @@ partner bank.
 The focus is **correctness under failure**: no double spend, no double payout, no lost event,
 and balances that always reconcile, at a load of thousands of concurrent users.
 
+**To learn more, read [the learning guide](docs/learning-guide.md).**
+
 ## Architecture
 ```
  Browser (Angular) ──HTTPS──► Nginx edge (TLS, routing, rate limit)
@@ -34,7 +36,7 @@ Why it is split this way: [ADR-001](docs/adr/001-split-services-by-consistency-b
 | M3 Deposits and withdrawals via the bank simulator | 0.4 | ✅ Done |
 | M4 Notifications, reconciliation, back office, account closure | 0.5 | ✅ Done |
 | M5 Metrics, alerts, deployment, backups, hardening | 0.6 | ✅ Built and rehearsed locally; the AWS deployment has not run yet |
-| M6 Scale test (ALB + Auto Scaling + RDS) and interview pack | 1.0 | Planned |
+| M6 Load test, scaling, interview pack | 1.0 | ✅ Goal reached on one computer; the AWS scale test has not run yet |
 
 The full plan is in [PLAN.md](PLAN.md); the changes per release are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -91,7 +93,8 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
 - [Architecture decisions](docs/adr/README.md)
 - Per milestone: what was built, why, failure scenarios, interview Q&A, rebuild steps:
   [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md) · [M2](docs/learn/M2.md) · [M3](docs/learn/M3.md) ·
-  [M4](docs/learn/M4.md) · [M5](docs/learn/M5.md)
+  [M4](docs/learn/M4.md) · [M5](docs/learn/M5.md) ·
+  [M6](docs/learn/M6.md) and [scaling](docs/learn/scaling.md)
 - [Runbooks](docs/runbooks/README.md): deploy, restore, alerts, secrets
 - The commit history tells the same story: `git log --reverse --first-parent dev` lists one
   merge per feature, and each commit message explains why the change was made.
