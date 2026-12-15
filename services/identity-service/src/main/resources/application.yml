@@ -30,6 +30,15 @@ spring:
         enable.idempotence: true   # broker drops duplicates caused by producer retries
         delivery.timeout.ms: 15000
         request.timeout.ms: 5000
+    consumer:
+      group-id: identity-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      # Commit the offset after each record, once its database transaction has committed.
+      ack-mode: record
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -89,6 +98,9 @@ identity:
     directory: ${AVATAR_DIR:./data/avatars}
   kafka:
     topic-replicas: ${KAFKA_TOPIC_REPLICAS:1}
+    retry:
+      initial-interval: 500ms
+      max-retries: 4
   rate-limits:
     login-per-account: { max: 10, window: 15m }
     login-per-ip: { max: 50, window: 15m }

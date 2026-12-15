@@ -33,6 +33,10 @@ public class Recipients {
                 .update();
     }
 
+    public void delete(UUID userId) {
+        jdbc.sql("DELETE FROM recipients WHERE user_id = :id").param("id", userId).update();
+    }
+
     public Optional<Recipient> find(UUID userId) {
         return jdbc.sql("SELECT user_id, username, email FROM recipients WHERE user_id = :id")
                 .param("id", userId)

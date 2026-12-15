@@ -138,6 +138,12 @@ export class BankingService {
     return this.http.get<Withdrawal[]>(`${this.api}/withdrawals`);
   }
 
+  /** Final: the wallet takes no money any more, and the other services erase the user. */
+  closeAccount(idempotencyKey: string): Observable<{ status: string; closedAt: string }> {
+    return this.http.post<{ status: string; closedAt: string }>(
+      `${this.api}/accounts/me/closure`, {}, { headers: this.idempotent(idempotencyKey) });
+  }
+
   private idempotent(key: string): HttpHeaders {
     return new HttpHeaders({ 'Idempotency-Key': key });
   }

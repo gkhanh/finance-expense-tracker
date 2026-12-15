@@ -58,11 +58,20 @@ public class RegistrationService {
             users.insert(id, username, email, passwordHash, now);
         } catch (DuplicateKeyException e) {
             // The unique indexes are the source of truth: no check-then-insert race is possible.
-            throw ApiException.conflict("already_registered", "This username or email is already registered.");
+            throw alreadyRegistered();
+        }
+        // After the insert on purpose: an account with this name that is being closed right now
+        // holds the index entry, so the insert has waited for it and this sees its result.
+        if (users.isRetired(username)) {
+            throw alreadyRegistered();
         }
         outbox.write(IdentityEvents.TOPIC, id.toString(), UserRegistered.TYPE,
                 new UserRegistered(id, username, email, now));
         audit.record(id, AuditEvent.REGISTERED, ip, null);
         return users.findById(id).orElseThrow();
+    }
+
+    private static ApiException alreadyRegistered() {
+        return ApiException.conflict("already_registered", "This username or email is already registered.");
     }
 }

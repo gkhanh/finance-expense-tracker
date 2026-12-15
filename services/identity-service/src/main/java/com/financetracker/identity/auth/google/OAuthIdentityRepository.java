@@ -27,6 +27,11 @@ public class OAuthIdentityRepository {
                 .optional();
     }
 
+    /** The same Google account can then register again, as a new and empty user. */
+    public void unlinkAll(UUID userId) {
+        jdbc.sql("DELETE FROM oauth_identities WHERE user_id = :userId").param("userId", userId).update();
+    }
+
     public void link(String provider, String subject, UUID userId, Instant now) {
         jdbc.sql("""
                 INSERT INTO oauth_identities (provider, subject, user_id, created_at)

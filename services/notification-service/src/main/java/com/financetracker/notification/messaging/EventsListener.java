@@ -47,8 +47,15 @@ class EventsListener {
     void onIdentityEvent(ConsumerRecord<String, String> record) {
         EventEnvelope event = EventEnvelope.parse(record, json);
         handle(MessagingConfig.IDENTITY_EVENTS, event, () -> {
-            if (event.eventType().equals("UserRegistered")) {
-                recipients.upsert(event.uuid("userId"), event.text("username"), event.text("email"), clock.instant());
+            switch (event.eventType()) {
+                case "UserRegistered" -> recipients.upsert(event.uuid("userId"), event.text("username"),
+                        event.text("email"), clock.instant());
+                case "UserClosed" -> {
+                    // Their feed names other customers too, and nobody can read it any more.
+                    notifications.deleteAll(event.uuid("userId"));
+                    recipients.delete(event.uuid("userId"));
+                }
+                default -> log.debug("Ignoring {} {}", event.eventType(), event.eventId());
             }
         });
     }

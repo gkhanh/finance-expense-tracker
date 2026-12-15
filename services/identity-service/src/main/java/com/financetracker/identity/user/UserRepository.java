@@ -1,9 +1,14 @@
 package com.financetracker.identity.user;
 
 import com.financetracker.identity.web.Db;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -55,11 +60,53 @@ public class UserRepository {
                 .optional();
     }
 
+    /** True if somebody has this username, or had it before closing their account. */
     public boolean usernameExists(String username) {
-        return jdbc.sql("SELECT count(*) FROM users WHERE lower(username) = lower(:username)")
+        return isRetired(username)
+                || jdbc.sql("SELECT count(*) FROM users WHERE lower(username) = lower(:username)")
                 .param("username", username)
                 .query(Long.class)
                 .single() > 0;
+    }
+
+    public boolean isRetired(String username) {
+        return jdbc.sql("SELECT count(*) FROM retired_usernames WHERE username_hash = :hash")
+                .param("hash", usernameHash(username))
+                .query(Long.class)
+                .single() > 0;
+    }
+
+    /**
+     * Erases everything personal and everything that can sign in, and keeps the row: its id is
+     * the owner of ledger entries. The old username is retired.
+     */
+    public void close(User user, String replacementUsername, Instant now) {
+        jdbc.sql("""
+                UPDATE users SET username = :username, email = :email, password_hash = NULL, totp_secret_enc = NULL,
+                                 totp_enabled = FALSE, avatar_key = NULL, status = 'CLOSED', updated_at = :now,
+                                 version = version + 1
+                WHERE id = :id
+                """)
+                .param("username", replacementUsername)
+                .param("email", replacementUsername + "@deleted.invalid")
+                .param("now", Db.ts(now))
+                .param("id", user.id())
+                .update();
+        jdbc.sql("INSERT INTO retired_usernames (username_hash, retired_at) VALUES (:hash, :now) ON CONFLICT DO NOTHING")
+                .param("hash", usernameHash(user.username()))
+                .param("now", Db.ts(now))
+                .update();
+    }
+
+    /** Lower case, like the unique index on usernames. */
+    private static String usernameHash(String username) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(username.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public void updatePassword(UUID id, String passwordHash, Instant now) {

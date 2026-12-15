@@ -79,6 +79,27 @@ class NotificationEventsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void aClosedUserIsForgotten() {
+        UUID alice = UUID.randomUUID();
+        UUID bob = UUID.randomUUID();
+        userRegistered(alice, "alice", unique("alice") + "@example.com");
+        UUID event = transfer(UUID.randomUUID(), alice, "alice", bob, "bob", 10_000);
+        await().atMost(WAIT).until(() -> processed(event));
+
+        UUID closed = UUID.randomUUID();
+        publish("identity.events", closed, "UserClosed", alice, """
+                {"userId":"%s","username":"closed_1234","closedAt":"%s"}
+                """.formatted(alice, clock.instant()));
+        await().atMost(WAIT).until(() -> processed(closed));
+
+        for (String table : List.of("recipients", "notifications", "emails")) {
+            assertThat(jdbc.sql("SELECT COUNT(*) FROM " + table + " WHERE user_id = :id").param("id", alice)
+                    .query(Long.class).single()).as(table).isZero();
+        }
+        assertThat(notificationCount(bob)).isEqualTo(1);
+    }
+
+    @Test
     void emailWaitsForTheRecipientAddress() {
         UUID carol = UUID.randomUUID();
         UUID event = UUID.randomUUID();

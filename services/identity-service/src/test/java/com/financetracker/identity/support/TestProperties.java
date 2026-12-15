@@ -28,7 +28,8 @@ public final class TestProperties {
                 new IdentityProperties.Google(null),
                 "Finance Tracker <no-reply@finance-tracker.local>",
                 new IdentityProperties.Avatars("build/test-avatars"),
-                new IdentityProperties.Kafka(1),
+                new IdentityProperties.Kafka(1,
+                        new IdentityProperties.Kafka.Retry(Duration.ofMillis(100), 2)),
                 new IdentityProperties.RateLimits(limit, limit, limit, limit, limit, limit, limit));
     }
 }

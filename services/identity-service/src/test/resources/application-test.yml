@@ -1,5 +1,9 @@
 # Test-only settings. These values are not secrets: they only exist inside test containers.
 identity:
+  kafka:
+    retry:
+      initial-interval: 100ms
+      max-retries: 2
   jwt:
     allow-ephemeral-key: true
   security:

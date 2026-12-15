@@ -27,13 +27,15 @@ class IdentityEventsListener {
 
     private final ProcessedEvents processedEvents;
     private final CustomerOnboarding onboarding;
+    private final CustomerRepository customers;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
 
     IdentityEventsListener(ProcessedEvents processedEvents, CustomerOnboarding onboarding,
-                           TransactionTemplate transactions, JsonMapper json) {
+                           CustomerRepository customers, TransactionTemplate transactions, JsonMapper json) {
         this.processedEvents = processedEvents;
         this.onboarding = onboarding;
+        this.customers = customers;
         this.transactions = transactions;
         this.json = json;
     }
@@ -49,6 +51,9 @@ class IdentityEventsListener {
             switch (event.eventType()) {
                 case "UserRegistered" -> onboarding.onboard(
                         event.uuid("userId"), event.text("username"), event.instant("registeredAt"));
+                // Last step of closing an account: forget the name. The wallet and its postings stay,
+                // under the user id only: financial records must be kept.
+                case "UserClosed" -> customers.rename(event.uuid("userId"), event.text("username"));
                 // Tolerant reader: events we do not need (yet) are recorded and ignored.
                 default -> log.debug("Ignoring {} {}", event.eventType(), event.eventId());
             }
