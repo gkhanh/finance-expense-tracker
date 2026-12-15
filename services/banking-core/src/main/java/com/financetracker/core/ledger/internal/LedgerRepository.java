@@ -143,6 +143,13 @@ public class LedgerRepository {
                 .update();
     }
 
+    public void updateWalletStatus(UUID id, AccountStatus status) {
+        jdbc.sql("UPDATE accounts SET status = :status, version = version + 1 WHERE id = :id")
+                .param("status", status.name())
+                .param("id", id)
+                .update();
+    }
+
     private static final String LINE_SELECT = """
             SELECT p.id, p.entry_id, e.type, e.reference_id, p.amount, p.currency, p.balance_after,
                    p.description, p.created_at

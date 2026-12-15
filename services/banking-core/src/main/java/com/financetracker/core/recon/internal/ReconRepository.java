@@ -1,5 +1,9 @@
 package com.financetracker.core.recon.internal;
 
+import com.financetracker.core.recon.ReconIssue;
+import com.financetracker.core.recon.ReconIssue.Kind;
+import com.financetracker.core.recon.ReconIssue.Status;
+import com.financetracker.core.recon.ReconRun;
 import com.financetracker.core.shared.web.Db;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -15,20 +19,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ReconRepository {
 
-    public enum Kind { MISSING_IN_LEDGER, MISSING_AT_BANK, AMOUNT_MISMATCH, UNMATCHED_DEPOSIT }
-
-    public enum Status { OPEN, RESOLVED }
-
-    public record Run(LocalDate businessDate, int bankLines, int ledgerEntries, long bankNet, long ledgerNet,
-                      int differences, Instant finishedAt) {}
-
     /** A difference as a run finds it; {@code key} is the same every time it is found. */
     record Finding(String key, LocalDate businessDate, Kind kind, UUID bankLineId, UUID journalEntryId,
                    Long bankAmount, Long ledgerAmount, String currency, String details, Instant occurredAt) {}
 
-    public record Issue(UUID id, String key, LocalDate businessDate, Kind kind, UUID bankLineId, UUID journalEntryId,
-                        Long bankAmount, Long ledgerAmount, String currency, String details, Instant occurredAt,
-                        Status status, String resolution, String resolvedBy, Instant resolvedAt) {}
+    record OpenIssue(UUID id, String key) {}
 
     private final JdbcClient jdbc;
 
@@ -36,7 +31,7 @@ public class ReconRepository {
         this.jdbc = jdbc;
     }
 
-    void saveRun(Run run) {
+    void saveRun(ReconRun run) {
         jdbc.sql("""
                         INSERT INTO recon_runs (business_date, bank_lines, ledger_entries, bank_net, ledger_net,
                                                 differences, finished_at)
@@ -81,15 +76,30 @@ public class ReconRepository {
                 .update();
     }
 
-    List<Issue> openOn(LocalDate date) {
-        return jdbc.sql("SELECT * FROM recon_issues WHERE business_date = :date AND status = 'OPEN' ORDER BY occurred_at")
+    List<OpenIssue> openOn(LocalDate date) {
+        return jdbc.sql("SELECT id, issue_key FROM recon_issues WHERE business_date = :date AND status = 'OPEN'")
                 .param("date", date)
+                .query((rs, n) -> new OpenIssue(rs.getObject("id", UUID.class), rs.getString("issue_key")))
+                .list();
+    }
+
+    public List<ReconIssue> issues(Status status, int limit) {
+        return jdbc.sql("SELECT * FROM recon_issues WHERE status = :status ORDER BY occurred_at DESC, id LIMIT :limit")
+                .param("status", status.name())
+                .param("limit", limit)
                 .query(ReconRepository::issue)
                 .list();
     }
 
+    public List<ReconRun> runs(int limit) {
+        return jdbc.sql("SELECT * FROM recon_runs ORDER BY business_date DESC LIMIT :limit")
+                .param("limit", limit)
+                .query(ReconRepository::run)
+                .list();
+    }
+
     /** OPEN to RESOLVED. False if it was not open: the first reason stays. */
-    boolean resolve(UUID id, String resolution, String by, Instant now) {
+    public boolean resolve(UUID id, String resolution, String by, Instant now) {
         return jdbc.sql("""
                         UPDATE recon_issues SET status = 'RESOLVED', resolution = :resolution, resolved_by = :by,
                                                 resolved_at = :now
@@ -102,28 +112,28 @@ public class ReconRepository {
                 .update() == 1;
     }
 
-    Optional<Issue> find(UUID id) {
+    public Optional<ReconIssue> find(UUID id) {
         return jdbc.sql("SELECT * FROM recon_issues WHERE id = :id")
                 .param("id", id)
                 .query(ReconRepository::issue)
                 .optional();
     }
 
-    Optional<Run> findRun(LocalDate date) {
+    Optional<ReconRun> findRun(LocalDate date) {
         return jdbc.sql("SELECT * FROM recon_runs WHERE business_date = :date")
                 .param("date", date)
                 .query(ReconRepository::run)
                 .optional();
     }
 
-    private static Run run(ResultSet rs, int n) throws SQLException {
-        return new Run(rs.getObject("business_date", LocalDate.class), rs.getInt("bank_lines"),
+    private static ReconRun run(ResultSet rs, int n) throws SQLException {
+        return new ReconRun(rs.getObject("business_date", LocalDate.class), rs.getInt("bank_lines"),
                 rs.getInt("ledger_entries"), rs.getLong("bank_net"), rs.getLong("ledger_net"),
                 rs.getInt("differences"), Db.instant(rs, "finished_at"));
     }
 
-    private static Issue issue(ResultSet rs, int n) throws SQLException {
-        return new Issue(rs.getObject("id", UUID.class), rs.getString("issue_key"),
+    private static ReconIssue issue(ResultSet rs, int n) throws SQLException {
+        return new ReconIssue(rs.getObject("id", UUID.class),
                 rs.getObject("business_date", LocalDate.class), Kind.valueOf(rs.getString("kind")),
                 rs.getObject("bank_line_id", UUID.class), rs.getObject("journal_entry_id", UUID.class),
                 Db.nullableLong(rs, "bank_amount"), Db.nullableLong(rs, "ledger_amount"), rs.getString("currency"),
