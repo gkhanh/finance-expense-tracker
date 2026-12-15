@@ -8,6 +8,13 @@ map $http_x_request_id $request_id_out {
     ""      $request_id;
 }
 
+# Requests per second from one address. These protect the services from floods; the limits per
+# account in identity-service protect accounts. The rates come from environment variables
+# (defaults in the Dockerfile), because a load test sends everything from one address.
+limit_req_zone $binary_remote_addr zone=api:10m rate=${EDGE_API_RATE}r/s;
+limit_req_zone $binary_remote_addr zone=signin:10m rate=${EDGE_SIGNIN_RATE}r/s;
+limit_req_status 429;
+
 server {
     listen 80;
     server_tokens off;
@@ -28,8 +35,27 @@ server {
     set $core http://banking-core:8082;
     set $notifications http://notification-service:8084;
 
-    # identity-service: sign-in, sessions, profile, avatars, security events, public signing keys.
-    location ~ ^/api/(auth|users|avatars|admin/audit-log)(/|$) {
+    # The same error format as the services.
+    error_page 429 = @rate_limited;
+    location @rate_limited {
+        internal;
+        default_type application/problem+json;
+        add_header Retry-After 1 always;
+        include /etc/nginx/snippets/security-headers.inc;
+        return 429 '{"title":"Too Many Requests","status":429,"code":"rate_limited","detail":"Too many requests. Please wait a moment."}';
+    }
+
+    # Sign-in is expensive (password hashing) and the target of guessing: a stricter limit.
+    # "burst" lets a page load send its requests at once; only a steady stream is refused.
+    location /api/auth/ {
+        limit_req zone=signin burst=20 nodelay;
+        proxy_pass $identity;
+        include /etc/nginx/snippets/proxy.inc;
+    }
+
+    # identity-service: profile, avatars, security events, public signing keys.
+    location ~ ^/api/(users|avatars|admin/audit-log)(/|$) {
+        limit_req zone=api burst=40 nodelay;
         proxy_pass $identity;
         include /etc/nginx/snippets/proxy.inc;
     }
@@ -40,12 +66,14 @@ server {
 
     # notification-service: the in-app feed.
     location /api/notifications {
+        limit_req zone=api burst=40 nodelay;
         proxy_pass $notifications;
         include /etc/nginx/snippets/proxy.inc;
     }
 
     # Every other API route belongs to banking-core (accounts, transfers, the back office ...).
     location /api/ {
+        limit_req zone=api burst=40 nodelay;
         proxy_pass $core;
         include /etc/nginx/snippets/proxy.inc;
     }
