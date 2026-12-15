@@ -346,7 +346,7 @@ status = register_as("smoke_" + uuid.uuid4().hex[:8], carol_name + "@example.com
 check("the email can register again", status == 201, status)
 
 # ---------------- M5: hardening ----------------
-for attack in ("UPDATE postings SET amount = 0", "ALTER TABLE postings DISABLE TRIGGER ALL"):
+for attack in ("UPDATE postings SET amount = 0", "ALTER TABLE postings DISABLE TRIGGER USER"):
     answer = in_container("postgres", f"psql -U core_app -d core -c '{attack}' 2>&1 || true")
     check("the application may not: " + attack, "permission denied" in answer or "must be owner" in answer, answer)
 # Last: it uses up this address's allowance for a moment.

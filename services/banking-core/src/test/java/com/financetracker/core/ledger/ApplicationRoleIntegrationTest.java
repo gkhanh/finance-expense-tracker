@@ -29,7 +29,7 @@ class ApplicationRoleIntegrationTest extends IntegrationTestBase {
             "DELETE FROM journal_entries",
             "TRUNCATE postings",
             "UPDATE admin_actions SET details = 'nothing to see'",
-            "ALTER TABLE postings DISABLE TRIGGER ALL",
+            "ALTER TABLE postings DISABLE TRIGGER USER",
             "DROP TRIGGER postings_append_only ON postings",
             "ALTER TABLE accounts DROP CONSTRAINT accounts_balance_not_negative",
             "DROP TABLE postings",
