@@ -5,6 +5,34 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] – 2026-12-15 – M4 notifications, reconciliation, back office, account closure
+### Added
+- notification-service (port 8084, Postgres `notification`): in-app feed and emails from
+  `banking.events`, email outbox with retries, its own dead-letter topics;
+  `GET /api/notifications`, `PUT /api/notifications/{id}/read`, `PUT /api/notifications/read-all`.
+- Step-up 2FA for transfers from 10,000,000 ₫, the same rule as withdrawals
+  (`banking.step-up`).
+- Reconciliation: nightly one-to-one comparison of the bank statement with `BANK_SETTLEMENT`,
+  issues `MISSING_IN_LEDGER`, `MISSING_AT_BANK`, `AMOUNT_MISMATCH`, `UNMATCHED_DEPOSIT`.
+- Back office for FINANCE and ADMIN: issues, payouts that need attention, customers (freeze and
+  unfreeze), append-only log of staff actions, identity's security events;
+  `deploy/scripts/set-role.sh`.
+- Account closure: `POST /api/accounts/me/closure`, events `AccountClosed` and `UserClosed`,
+  personal data erased in every service, usernames retired for good.
+- bank-simulator: `transactionId` on statement lines, chaos setting `loseWebhooks`.
+- Web: notifications page and unread count, staff screens (loaded on demand), step-up when
+  sending money, "Close account" in the settings.
+- Tests: identity 105, banking-core 115, notification 13, bank-simulator 10, web 57; the smoke
+  test loses a webhook and finds it, freezes a customer and closes an account.
+- ADR-014 to ADR-016, M4 learning notes, reading guide, comparison of v1 with today.
+
+### Changed
+- The refresh cookie is named `ft_refresh`. Everyone has to sign in once more.
+- Milestones before 1.0 are tags, without release branches; branch names carry no milestone number.
+
+### Fixed
+- A bank that does not answer is 503 `bank_unavailable` instead of 500.
+
 ## [0.4.0] – 2026-12-14 – M3 deposits and withdrawals through the bank
 ### Added
 - bank-simulator (port 8083, Postgres `banksim`): virtual accounts, simulated incoming
