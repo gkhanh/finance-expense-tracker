@@ -25,3 +25,4 @@ rewritten.
 | [016](016-account-closure-as-a-choreographed-saga.md) | Account closure as a saga without compensation; usernames are retired | Accepted |
 | [017](017-one-server-deployed-through-ssm.md) | One server with Docker Compose, deployed by commit through SSM | Accepted |
 | [018](018-nightly-dumps-and-a-restore-drill.md) | Nightly logical dumps, proven by a restore drill | Accepted |
+| [019](019-separate-owner-for-the-ledger-tables.md) | A separate owner for the ledger tables; the application may not change history | Accepted |
