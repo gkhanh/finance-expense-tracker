@@ -203,4 +203,35 @@ check("bank webhook endpoint not reachable through the edge", "invalid_signature
 status, _, body = call("POST", "/api/users/me/step-up", {"code": totp(totp_secret, time.time() + 30)}, token=alice_token)
 check("step-up with a fresh TOTP code returns a new token", status == 200 and json.loads(body)["accessToken"], body)
 
+# ---------------- M4: notifications ----------------
+
+
+def feed(token):
+    status, _, body = call("GET", "/api/notifications?limit=20", token=token)
+    return json.loads(body) if status == 200 else {"items": [], "unreadCount": 0}
+
+
+bob_feed = wait_until(lambda: feed(bob_token),
+                      lambda f: {"TRANSFER_RECEIVED", "DEPOSIT_RECEIVED", "WITHDRAWAL_COMPLETED", "WITHDRAWAL_FAILED"}
+                      <= {n["kind"] for n in f["items"]})
+check("feed has transfer, deposit and both withdrawal results",
+      {"TRANSFER_RECEIVED", "DEPOSIT_RECEIVED", "WITHDRAWAL_COMPLETED", "WITHDRAWAL_FAILED"}
+      <= {n["kind"] for n in bob_feed["items"]}, bob_feed)
+check("unread count", bob_feed["unreadCount"] >= 4, bob_feed)
+status, _, _ = call("PUT", "/api/notifications/read-all", token=bob_token)
+check("mark all as read 204", status == 204 and feed(bob_token)["unreadCount"] == 0)
+status, _, _ = call("PUT", "/api/notifications/" + bob_feed["items"][0]["id"] + "/read", token=alice_token)
+check("someone else's notification is 404", status == 404)
+
+
+def mails_to(address):
+    _, _, body = call("GET", "/api/v1/search?query=" + urllib.request.quote("to:" + address), base=MAILPIT)
+    return json.loads(body)["messages"]
+
+
+bob_mails = wait_until(lambda: mails_to(bob_name + "@example.com"),
+                       lambda m: any("Withdrawal failed" in x["Subject"] for x in m))
+check("notification emails reached Mailpit", any("Withdrawal failed" in x["Subject"] for x in bob_mails),
+      [x["Subject"] for x in bob_mails])
+
 print("All smoke checks passed for user", me["id"])

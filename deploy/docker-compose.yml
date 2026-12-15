@@ -258,6 +258,52 @@ services:
         limits:
           memory: 512m
 
+  # Emails and the in-app feed from banking and identity events. Only consumes Kafka and serves
+  # its own read API: the money path never waits on it.
+  notification-service:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: services/notification-service/Dockerfile
+    image: finance-tracker/notification-service:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    environment:
+      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification
+      NOTIFICATION_DB_USER: notification_app
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD in deploy/.env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      IDENTITY_JWKS_URI: http://identity-service:8081/.well-known/jwks.json
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-Finance Tracker <no-reply@finance-tracker.local>}
+    ports:
+      - "127.0.0.1:8084:8084"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8084 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
   # Nginx: serves the Angular app and routes /api to the services (the only public entry point).
   web:
     profiles: ["app"]
@@ -269,6 +315,8 @@ services:
       identity-service:
         condition: service_healthy
       banking-core:
+        condition: service_healthy
+      notification-service:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:80"
