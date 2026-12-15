@@ -8,7 +8,7 @@
 Uses only the Python standard library. CI runs it after starting the stack.
 Each milestone adds its own checks at the end.
 """
-import base64, datetime, hashlib, hmac, json, os, re, struct, subprocess, time, urllib.error, urllib.request, uuid
+import base64, concurrent.futures, datetime, hashlib, hmac, json, os, re, struct, subprocess, time, urllib.error, urllib.request, uuid
 
 # Not "localhost": Windows tries IPv6 first, where Docker does not listen, and loses 2 s per call.
 BASE = "http://127.0.0.1:8080"
@@ -344,5 +344,15 @@ status = register_as(carol_name, "other_" + carol_name + "@example.com")
 check("the username is never given out again", status == 409, status)
 status = register_as("smoke_" + uuid.uuid4().hex[:8], carol_name + "@example.com")
 check("the email can register again", status == 201, status)
+
+# ---------------- M5: hardening ----------------
+for attack in ("UPDATE postings SET amount = 0", "ALTER TABLE postings DISABLE TRIGGER ALL"):
+    answer = in_container("postgres", f"psql -U core_app -d core -c '{attack}' 2>&1 || true")
+    check("the application may not: " + attack, "permission denied" in answer or "must be owner" in answer, answer)
+# Last: it uses up this address's allowance for a moment.
+with concurrent.futures.ThreadPoolExecutor(20) as pool:
+    answers = list(pool.map(lambda _: call("GET", "/api/accounts/me"), range(200)))
+refused = [json.loads(body)["code"] for status, _, body in answers if status == 429]
+check("a flood from one address is stopped at the edge", set(refused) == {"rate_limited"}, refused[:3])
 
 print("All smoke checks passed for user", me["id"])
