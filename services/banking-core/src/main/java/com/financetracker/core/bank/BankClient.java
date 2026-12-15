@@ -1,9 +1,11 @@
 package com.financetracker.core.bank;
 
+import com.financetracker.core.shared.web.ApiException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 
 /**
  * The partner bank, as banking-core sees it. Every call that creates something carries an
@@ -59,10 +61,20 @@ public interface BankClient {
         public enum Outcome { ACCEPTED, REJECTED, UNKNOWN }
     }
 
-    /** The bank did not answer, or answered with a 5xx. */
-    class BankUnavailableException extends RuntimeException {
-        public BankUnavailableException(String message, Throwable cause) {
-            super(message, cause);
+    /** The bank did not answer, or answered with a 5xx. Reaches a client as 503, not as our bug. */
+    class BankUnavailableException extends ApiException {
+        private final String detail;
+
+        public BankUnavailableException(String detail, Throwable cause) {
+            super(HttpStatus.SERVICE_UNAVAILABLE, "bank_unavailable",
+                    "The bank is not answering. Please try again in a few minutes.");
+            this.detail = detail;
+            initCause(cause);
+        }
+
+        /** What happened, for our logs. */
+        public String detail() {
+            return detail;
         }
     }
 }
