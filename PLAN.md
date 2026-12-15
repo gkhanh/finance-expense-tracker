@@ -32,10 +32,11 @@ horizontally, Kafka partitioning, indexes and keyset pagination; not from exotic
   100,000,000 ₫ (all configurable). Instant and final.
 - Deposit: the customer sends a bank transfer to their virtual account number at the partner
   bank. The bank notifies us by webhook and the wallet is credited.
-- Withdrawal: minimum 50,000 ₫, to a bank account the customer saved (beneficiary). The money is
+- Withdrawal: minimum 10,000 ₫, to a bank account number typed each time. The money is
   reserved immediately and settles asynchronously. If the bank rejects it, the money returns to
   the wallet through a reversing entry.
-- Step-up 2FA: required for every withdrawal and for transfers of 10,000,000 ₫ or more.
+- Step-up 2FA: required for withdrawals and transfers of 10,000,000 ₫ or more, when the last
+  second factor is older than 5 minutes.
 - Account closure: only when the balance is 0. Personal data is anonymised; ledger history is
   kept (record-keeping rules beat the right to erasure for financial records).
 - Reconciliation: daily, compare the partner bank statement with the `bank_settlement` ledger
@@ -107,7 +108,7 @@ Ledger accounts: `customer_wallet:{userId}` (liability), `bank_settlement` (asse
 the partner bank), `withdrawals_in_transit` (liability: money promised to the bank, not settled).
 
 ## 6. Tech stack
-Java 25, Spring Boot 4, Gradle (multi-project, version catalog), Spring Data JPA, Flyway,
+Java 25, Spring Boot 4, Gradle (multi-project, version catalog), plain SQL with JdbcClient, Flyway,
 PostgreSQL 16, Kafka (KRaft), Spring Kafka, Spring Modulith, Spring Security (resource server,
 RS256 JWT), Redis + Bucket4j, ShedLock, Angular 21 + Tailwind, Nginx, JUnit 5 + AssertJ + jqwik +
 Testcontainers + WireMock, k6, Docker Compose, GitHub Actions, Micrometer + Prometheus + Grafana,
@@ -128,7 +129,7 @@ docs/            01-problem.md, 02-money-flow.md, 03-data-model.md, 04-architect
 
 ## 8. Milestones (each ends with tests green, ADRs, `docs/learn/Mx.md`, and a tag)
 Versions 0.x are development milestones; **1.0 is the first release**. A large milestone is built
-in slices, one `feature/m<N>-<topic>` branch each.
+in slices, one `feature/<topic>` branch each.
 
 **M0 – Foundation (v0.1).** Gradle multi-project, docker-compose (Postgres, Kafka, Redis, Mailpit),
 `common-money` with unit and property tests, CI, problem and money-flow docs, ADRs 001–003.
@@ -153,22 +154,22 @@ entries, stuck-withdrawal job and step-up 2FA.
 are harmless; a failed withdrawal returns the funds and the ledger explains it line by line.
 
 **M4 – Notifications, reconciliation, back office (v0.5).** Slices:
-1. `m4-notifications`: notification-service (email + in-app feed, DLQ). *Backend done.*
-2. `m4-notifications-web`: feed page and unread count.
-3. `m4-transfer-step-up`: step-up 2FA for large transfers (section 3; missed in M3).
-4. `m4-reconciliation`: daily comparison of the bank statement with the ledger.
-5. `m4-back-office`: admin screens for recon issues, stuck withdrawals, account freeze and audit log.
-6. `m4-account-closure`: close an account at balance 0 and anonymise the user (moved from M1 and M2).
+1. `notifications`: notification-service (email + in-app feed, DLQ). *Backend done.*
+2. `notifications-web`: feed page and unread count.
+3. `transfer-step-up`: step-up 2FA for large transfers (section 3; missed in M3).
+4. `reconciliation`: daily comparison of the bank statement with the ledger.
+5. `back-office`: admin screens for recon issues, stuck withdrawals, account freeze and audit log.
+6. `account-closure`: close an account at balance 0 and anonymise the user (moved from M1 and M2).
 
 *Done when:* a money event shows up in the feed and by email, and still does after a mail outage;
 a large transfer without a recent second factor is refused; an injected mismatch is detected and
 shown in the admin UI; a frozen account cannot send money; an account with money cannot be closed.
 
 **M5 – Hardening and EC2 deployment (v0.6).** Slices:
-1. `m5-observability`: Prometheus, Grafana, trace ids across HTTP and Kafka.
-2. `m5-deploy`: production images, CI deploy to EC2 with health gate and rollback, HTTPS, SSM secrets.
-3. `m5-backups`: S3 avatars and backups, restore runbook.
-4. `m5-hardening`: edge rate limits, separate database migration role, webhook secret rotation.
+1. `observability`: Prometheus, Grafana, trace ids across HTTP and Kafka.
+2. `deploy`: production images, CI deploy to EC2 with health gate and rollback, HTTPS, SSM secrets.
+3. `backups`: S3 avatars and backups, restore runbook.
+4. `hardening`: edge rate limits, separate database migration role, webhook secret rotation.
 
 *Done when:* the public HTTPS URL works end to end, main deploys automatically, restore drill documented.
 

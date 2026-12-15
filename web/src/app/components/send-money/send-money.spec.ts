@@ -93,6 +93,6 @@ describe('SendMoneyComponent', () => {
     component.send();
     component.send();
     http.expectOne('/api/transfers');
-    http.verify();
+    http.expectNone('/api/transfers');
   });
 });

@@ -5,6 +5,7 @@ import { WithdrawComponent } from './components/withdraw/withdraw';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password';
 import { HistoryComponent } from './components/history/history';
 import { LoginComponent } from './components/login/login';
+import { NotificationsComponent } from './components/notifications/notifications';
 import { RegisterComponent } from './components/register/register';
 import { SendMoneyComponent } from './components/send-money/send-money';
 import { SettingsComponent } from './components/settings/settings';
@@ -20,6 +21,7 @@ export const routes: Routes = [
   { path: 'history', component: HistoryComponent, canActivate: [authGuard] },
   { path: 'deposit', component: DepositComponent, canActivate: [authGuard] },
   { path: 'withdraw', component: WithdrawComponent, canActivate: [authGuard] },
+  { path: 'notifications', component: NotificationsComponent, canActivate: [authGuard] },
   { path: 'settings', component: SettingsComponent, canActivate: [authGuard] },
 
   { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
