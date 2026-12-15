@@ -1,6 +1,6 @@
 # v1 compared with today: every change, and why
 
-**Old:** tag `v1-expense-tracker` (17 Dec 2025). **New:** `dev` at `946689e` (15 Dec 2026).
+**Old:** tag `v1-expense-tracker` (17 Dec 2025). **New:** `dev` on 15 Dec 2026.
 
 | If you want | Read |
 |---|---|
@@ -31,7 +31,7 @@ number in a notebook is annoying; in a wallet it is lost money. Most other chang
 | Sign-in | Two steps that were not linked | Two steps linked by a challenge | Closes an account takeover |
 | Session | One 24-hour token | 15-minute token + refresh cookie | A stolen token dies quickly |
 | Errors | Almost always 500 | Correct status + stable `code` | The app can react; nothing leaks |
-| Backend tests | 0 | 235 test methods | Bugs are noticed |
+| Backend tests | 0 | 295 tests | Bugs are noticed |
 | Automation | None | CI on every push | Broken code is caught early |
 
 **The lesson behind most v1 flaws: nothing enforced the rules.**
@@ -91,10 +91,9 @@ Why Alice's side is `+`: a wallet is money the bank **owes** the customer. Detai
 | Dashboard: net balance, monthly totals, trend and category charts | Dashboard: wallet balance, recent activity, demo top-up |
 | Expenses (list, add, edit) | **Removed** |
 | Revenues (list, add, edit) | **Removed** |
-| Settings: avatar, delete account | Avatar kept. **Delete account removed** (not rebuilt yet) |
-| – | **New:** Send money, Add money, Withdraw, History |
-
-The notification feed has an API but no screen yet.
+| Settings: avatar, delete account | Avatar kept. "Delete account" became **Close account**: only with an empty wallet |
+| – | **New:** Send money, Add money, Withdraw, History, Notifications |
+| – | **New, for staff only:** Operations, Customers, Activity |
 
 ### 3.2 API endpoints
 
@@ -113,7 +112,7 @@ The notification feed has an API but no screen yet.
 | `GET /api/users/me` | same path | No password hash, no TOTP secret |
 | `POST` / `DELETE /api/users/avatar` | `PUT` / `DELETE /api/users/me/avatar` | Content checked, 2 MB limit |
 | `GET /uploads/**` | `GET /api/avatars/{key}` | Safe headers |
-| `DELETE /api/users/me` | – | Removed; must first check the wallet is empty |
+| `DELETE /api/users/me` | `POST /api/accounts/me/closure` | Refused while money is left; then personal data is erased in every service |
 | – | `POST /api/auth/refresh`, `/logout` | New |
 | – | `POST /api/users/me/step-up` | New: enter a code again before a large withdrawal |
 | – | `GET /.well-known/jwks.json` | New: public key other services use to check tokens |
@@ -130,6 +129,7 @@ The notification feed has an API but no screen yet.
 | – | `GET /api/deposits/account`, `POST /webhooks/bank` (called by the bank) |
 | – | `POST /api/withdrawals`, `GET /api/withdrawals`, `GET /api/withdrawals/{id}` |
 | – | `GET /api/notifications`, `PUT .../{id}/read`, `PUT .../read-all` |
+| – | Staff only, under `/api/admin`: reconciliation, payouts that need attention, customers (freeze), log of staff actions, security events |
 | – | Local demo only: `/api/sandbox`, `/api/sandbox/top-up`, `/api/sandbox/bank-transfer` |
 
 ### 3.3 Data
@@ -139,9 +139,10 @@ The notification feed has an API but no screen yet.
 | `users` | `users` + `oauth_identities` (Google links kept separately) |
 | `two_factor_setup_tokens`, `password_reset_tokens` | One table, `auth_challenges` |
 | `expenses`, `revenues` | Removed. Money lives in `accounts`, `journal_entries`, `postings` |
-| – | `refresh_tokens`, `audit_log` |
+| – | `refresh_tokens`, `audit_log`, `retired_usernames` |
 | – | `customers`, `transfers`, `virtual_accounts`, `deposits`, `withdrawals` |
 | – | Reliability: `outbox`, `processed_events`, `idempotency_keys`, `bank_webhooks`, `shedlock` |
+| – | Reconciliation and staff: `recon_runs`, `recon_issues`, `admin_actions` |
 | – | Notifications: `recipients`, `notifications`, `emails` |
 | – | The simulated bank: `virtual_accounts`, `payouts`, `statement_lines`, `webhooks` |
 
@@ -192,13 +193,15 @@ Why: [ADR-005](adr/005-rs256-access-tokens-and-jwks.md),
 | Limits | 1,000 to 50,000,000 ₫ per transfer, 100,000,000 ₫ a day | `application.yml` |
 | Signed webhooks | A fake "you received money" message | [ADR-012](adr/012-signed-bank-webhooks-with-an-inbox.md) |
 | Withdrawal states | The bank does not answer: was it paid or not? | [ADR-013](adr/013-withdrawal-state-machine-and-payout-dispatcher.md) |
+| Nightly reconciliation | Our book and the bank's book drift apart unnoticed | [ADR-015](adr/015-daily-reconciliation-reports-never-corrects.md) |
+| Separate owner of the tables | The application itself could change the ledger | [ADR-019](adr/019-separate-owner-for-the-ledger-tables.md) |
 
 ### 3.6 Services and messages between them
 
 | Service | Job | v1 equivalent |
 |---|---|---|
 | `identity-service` | Users, sign-in, tokens, avatars | The `auth` package |
-| `banking-core` | Wallets, ledger, transfers, deposits, withdrawals | None |
+| `banking-core` | Wallets, ledger, transfers, deposits, withdrawals, reconciliation, staff | None |
 | `notification-service` | Emails and feed for money events | None |
 | `bank-simulator` | Pretends to be the partner bank, including its failures | None |
 
@@ -249,14 +252,18 @@ Why: [ADR-001](adr/001-split-services-by-consistency-boundary.md) (the split),
 | Container user (backend) | root | Non-root, runtime-only Java |
 | Secrets | `application.properties`, filled in by hand | `deploy/.env`, generated by a script |
 | Email in development | Real Gmail account | Mailpit catches everything |
-| Nginx | Forwarded everything to one backend | Routes by path to three services |
+| Nginx | Forwarded everything to one backend | Routes by path to three services, limits requests per address |
+| Monitoring | None | Prometheus metrics, alerts, a Grafana dashboard ([learn/M5.md](learn/M5.md)) |
+| Deployment | By hand | Script with health check and automatic rollback ([ADR-017](adr/017-one-server-deployed-through-ssm.md)); not run on AWS yet |
+| Backups | None | Nightly, with a restore drill ([ADR-018](adr/018-nightly-dumps-and-a-restore-drill.md)) |
+| Load test | None | k6: 1,100 requests a second without an error on one computer ([learn/scaling.md](learn/scaling.md)) |
 
 ### 3.10 Tests, CI and repo
 
 | Topic | v1 | Now |
 |---|---|---|
-| Backend tests | 0; the Docker build skipped them | `common-money` 33, identity 99, banking-core 82, bank-simulator 9, notifications 12 |
-| Web tests | 7 (3 never passed) | 38 |
+| Backend tests | 0; the Docker build skipped them | `common-money` 33, identity 110, banking-core 127, bank-simulator 10, notifications 15 |
+| Web tests | 7 (3 never passed) | 57 |
 | Integration tests | None | Real Postgres, Kafka and Redis in containers |
 | End-to-end test | None | `smoke-test.py` |
 | CI | None | GitHub Actions |
@@ -265,7 +272,7 @@ Why: [ADR-001](adr/001-split-services-by-consistency-boundary.md) (the split),
 | Branches | `main` | `dev` for work, `main` for finished milestones, a tag per version |
 | Docs | 3 READMEs | Architecture, ADRs, designs, learning notes |
 
-Counts are test methods in the code, not the result of a test run.
+Counts for today are from a full test run; all of them pass.
 
 ---
 
@@ -345,10 +352,10 @@ sound; the enforcement was missing.
 - **More to run:** four services plus Postgres, Kafka, Redis and Nginx. One application could carry
   this load, and [ADR-001](adr/001-split-services-by-consistency-boundary.md) says so. Part of the
   reason for the split is learning.
-- **More to understand:** about 9,000 lines of main Java and 6,000 of tests, against 2,000 in v1.
+- **More to understand:** about 11,000 lines of main Java and 7,000 of tests, against 2,000 in v1.
 - **Small delays:** just after sign-up the wallet may not exist yet (`account_not_ready`).
 - **Duplicated code:** outbox, error handling and correlation ids are copied between services.
-- **Lost features:** expenses, revenues, reports, charts, account deletion. Those bugs were
+- **Lost features:** expenses, revenues, reports, charts. Those bugs were
   deleted together with the features, not fixed.
 
 ## 7. What is still missing
@@ -360,11 +367,6 @@ sound; the enforcement was missing.
 | Rate limits stop working if Redis is down (chosen on purpose) | Password guessing is unlimited during that time | `RateLimiter` |
 | Registration says when a username or email is taken | Reveals who has an account | `RegistrationService` |
 | Never deployed to a real AWS account | HTTPS, rollback, backups and several servers were only rehearsed on one computer | `docs/runbooks/` |
-
-Closed since 0.5 (M5): the application no longer owns the ledger tables.
-
-Closed in 0.5: step-up for large transfers, reconciliation, admin and notification screens,
-account closure.
 
 ---
 

@@ -120,7 +120,8 @@ If you can tell this story without looking, you understand half of the project.
 ## 4. The reading path: 12 steps
 
 ### Part A – the idea
-**Step 1. The problem.** Read [01-problem.md](01-problem.md).
+**Step 1. Where it started, and the problem.** Read [v1-review.md](v1-review.md), sections 1, 2 and 4: your version of 2025, its
+flaws, and what replaced it. Then [01-problem.md](01-problem.md).
 Try: find each row of the "Why this is hard" table in the app.
 Question: *Alice presses Send twice because the network is slow. What are the two possible bad results?*
 
@@ -199,7 +200,8 @@ memory, and explain it to somebody, or to your phone's recorder.
 The order is the order in which they came up. The last column says where the full story is.
 
 ### What was wrong with the first version
-The old app (tag `v1-expense-tracker`) was a notebook for expenses. Before building on it, its code was read line by line.
+The old app (tag `v1-expense-tracker`, 2025) was a notebook for expenses. Before building on it, its code was read line by line.
+These are the five to remember. **All flaws, all changes and what the new design costs: [v1-review.md](v1-review.md).**
 
 | Problem | What could happen | What we do now | More |
 |---|---|---|---|
