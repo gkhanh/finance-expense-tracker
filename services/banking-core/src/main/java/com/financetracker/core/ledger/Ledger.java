@@ -165,6 +165,12 @@ public class Ledger {
         return repository.findLine(lineId, walletId);
     }
 
+    /** The movements on a system account in [from, to), oldest first. */
+    @Transactional(readOnly = true)
+    public List<SystemPosting> systemPostings(AccountType type, Instant from, Instant to) {
+        return repository.postingsBetween(systemAccount(type), from, to);
+    }
+
     private static void requireBalanced(List<Leg> legs) {
         if (legs.size() < 2) {
             throw new IllegalArgumentException("A journal entry needs at least two legs");

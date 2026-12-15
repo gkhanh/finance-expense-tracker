@@ -88,6 +88,9 @@ banking:
     jobs-enabled: true
     dispatch-interval-ms: 1000
     stuck-after: 10m
+  recon:
+    job-enabled: true
+    cron: "0 0 2 * * *"             # every night at 02:00 in limits.zone
   kafka:
     topic-replicas: ${KAFKA_TOPIC_REPLICAS:1}
     retry:

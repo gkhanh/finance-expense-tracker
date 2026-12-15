@@ -1,5 +1,7 @@
 package com.financetracker.core.bank;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,8 +25,21 @@ public interface BankClient {
     /** Empty if the bank does not know the payout. Throws {@link BankUnavailableException}. */
     Optional<Payout> findPayout(UUID payoutId);
 
+    /** Every movement on our account at the bank in [from, to). Throws {@link BankUnavailableException}. */
+    List<StatementLine> statement(Instant from, Instant to);
+
     /** Sandbox only: makes the bank send a transfer in, exactly as a real customer would. */
     UUID simulateIncomingTransfer(String accountNumber, long amount, String senderName);
+
+    /**
+     * One line of the bank's statement.
+     *
+     * @param direction     CREDIT (money in) or DEBIT (money out)
+     * @param reference     deposit: the virtual account number; payout: our withdrawal id
+     * @param transactionId the bank's id of the movement; null on deposit lines from before M4
+     */
+    record StatementLine(UUID id, String direction, long amount, String currency, String counterparty,
+                         String reference, UUID transactionId, Instant createdAt) {}
 
     record VirtualAccount(String accountNumber, String bankName) {}
 
