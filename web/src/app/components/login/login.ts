@@ -52,6 +52,8 @@ export class LoginComponent implements OnInit {
       this.infoMessage = 'Account created. Sign in to set up two-factor authentication.';
     } else if (params.has('reset')) {
       this.infoMessage = 'Password changed. Please sign in again.';
+    } else if (params.has('closed')) {
+      this.infoMessage = 'Your account is closed. Thank you for using Finance Tracker.';
     }
     this.authConfig.load().then((config) => (this.googleEnabled = !!config.googleClientId));
     this.socialAuth.authState.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user: SocialUser | null) => {
