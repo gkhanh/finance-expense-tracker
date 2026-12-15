@@ -8,7 +8,7 @@
 Uses only the Python standard library. CI runs it after starting the stack.
 Each milestone adds its own checks at the end.
 """
-import base64, hashlib, hmac, json, re, struct, time, urllib.error, urllib.request, uuid
+import base64, datetime, hashlib, hmac, json, os, re, struct, subprocess, time, urllib.error, urllib.request, uuid
 
 BASE = "http://localhost:8080"
 MAILPIT = "http://localhost:8025"
@@ -233,5 +233,80 @@ bob_mails = wait_until(lambda: mails_to(bob_name + "@example.com"),
                        lambda m: any("Withdrawal failed" in x["Subject"] for x in m))
 check("notification emails reached Mailpit", any("Withdrawal failed" in x["Subject"] for x in bob_mails),
       [x["Subject"] for x in bob_mails])
+
+# ---------------- M4: reconciliation and the back office ----------------
+DEPLOY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def in_container(service, command, stdin=""):
+    return subprocess.run(["docker", "compose", "-f", DEPLOY + "/docker-compose.yml", "exec", "-T", service, "sh", "-c",
+                           command], input=stdin, capture_output=True, text=True, check=True).stdout
+
+
+def set_chaos(**changes):
+    """Switches the bank simulator's faults, from inside its container (it is not public)."""
+    settings = {"payoutFailureRate": 0.0, "settleDelayMs": 2000, "responseDelayMs": 0,
+                "duplicateWebhooks": False, "shuffleWebhooks": False, "loseWebhooks": False, **changes}
+    body = json.dumps(settings)
+    answer = in_container("bank-simulator", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8083; "
+                          "{ printf \"PUT /v1/chaos HTTP/1.0\\r\\nAuthorization: Bearer %s\\r\\n"
+                          "Content-Type: application/json\\r\\nContent-Length: " + str(len(body)) +
+                          "\\r\\n\\r\\n\" \"$BANK_API_KEY\"; cat; } >&3; cat <&3'", body)
+    check("bank simulator chaos set", " 200 " in answer.splitlines()[0], answer[:300])
+
+
+status, _, _ = call("GET", "/api/admin/recon/issues", token=bob_token)
+check("a customer cannot open the back office", status == 403)
+
+admin_name = "smoke_" + uuid.uuid4().hex[:8]
+call("POST", "/api/auth/register", {"username": admin_name, "email": admin_name + "@example.com", "password": password})
+subprocess.run(["sh", "deploy/scripts/set-role.sh", admin_name, "ADMIN"], cwd=os.path.dirname(DEPLOY), check=True,
+               capture_output=True)
+_, _, body = call("POST", "/api/auth/login", {"login": admin_name, "password": password})
+ch = json.loads(body)
+_, _, body = call("POST", "/api/auth/login/verify",
+                  {"challengeId": ch["challengeId"], "method": "TOTP", "code": totp(ch["totpSecret"])})
+admin_token = json.loads(body)["accessToken"]
+check("role given by set-role.sh is in the token", json.loads(body)["user"]["role"] == "ADMIN", body)
+
+today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).date().isoformat()
+
+
+def reconcile():
+    status, _, body = call("PUT", "/api/admin/recon/runs/" + today, {}, token=admin_token)
+    check("reconciliation of today runs", status == 200, body)
+    _, _, body = call("GET", "/api/admin/recon/issues?status=OPEN", token=admin_token)
+    return [i for i in json.loads(body)
+            if account["accountNumber"] in i["details"] or withdrawal_id in i["details"]]
+
+
+check("deposits and payouts of this run match the bank's statement", reconcile() == [])
+set_chaos(loseWebhooks=True)
+try:
+    call("POST", "/api/sandbox/bank-transfer", {"amount": 123_000}, token=bob_token)
+finally:
+    set_chaos()
+issues = reconcile()
+check("a lost webhook is found by reconciliation",
+      [(i["kind"], i["bankAmount"]) for i in issues] == [("MISSING_IN_LEDGER", 123_000)], issues)
+status, _, body = call("PUT", "/api/admin/recon/issues/" + issues[0]["id"] + "/resolution", {"note": "Smoke test"},
+                       token=admin_token)
+check("issue resolved with a note", status == 200 and json.loads(body)["resolvedBy"] == admin_name, body)
+
+_, _, body = call("GET", "/api/admin/customers?username=" + bob_name, token=admin_token)
+bob_id = json.loads(body)["id"]
+status, _, body = call("PUT", "/api/admin/customers/" + bob_id + "/status", {"status": "FROZEN", "reason": "Smoke test"},
+                       token=admin_token)
+check("admin freezes a customer", status == 200 and json.loads(body)["status"] == "FROZEN", body)
+status, _, body = call("POST", "/api/transfers", {"toUsername": name, "amount": 1_000, "currency": "VND"},
+                       token=bob_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+check("a frozen customer cannot send", status == 422 and "account_frozen" in body, body)
+call("PUT", "/api/admin/customers/" + bob_id + "/status", {"status": "ACTIVE", "reason": "Smoke test"}, token=admin_token)
+_, _, body = call("GET", "/api/admin/actions", token=admin_token)
+mine = [a["action"] for a in json.loads(body) if a["adminUsername"] == admin_name]
+check("every staff action is recorded",
+      sorted(mine) == ["CUSTOMER_FROZEN", "CUSTOMER_UNFROZEN", "ISSUE_RESOLVED", "RECON_RUN", "RECON_RUN"], mine)
+status, _, body = call("GET", "/api/admin/audit-log?username=" + admin_name, token=admin_token)
+check("security events come from identity-service", status == 200 and "ROLE_CHANGED" in body, body[:300])
 
 print("All smoke checks passed for user", me["id"])
