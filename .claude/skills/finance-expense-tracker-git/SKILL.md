@@ -17,10 +17,11 @@ Branches are for work in progress, tags are for versions, merge commits are for 
 |---|---|---|---|
 | `main` | – | – | The last finished milestone. Every commit is a `--no-ff` merge, tagged `vX.Y.Z`. |
 | `dev` | `main` | – | Integration branch, always green. Receives `--no-ff` merges of `feature/*`. Only direct commits: the version and changelog commits of a milestone. |
-| `feature/m<N>-<topic>` | `dev` | `dev` | One slice of a milestone, e.g. `feature/m4-reconciliation`. **Deleted after the merge**, locally and on GitHub. |
+| `feature/<topic>` | `dev` | `dev` | One slice of a milestone, named after what it adds, e.g. `feature/reconciliation`. **Deleted after the merge**, locally and on GitHub. |
 | `release/X.Y` | `dev` | `main`, then back into `dev` | **Only from 1.0 on.** Version number, CHANGELOG, fixes. Kept while that version gets patches. |
 | `hotfix/X.Y.Z` | `main` | `main` and `dev` | **Only from 1.0 on.** Urgent fix to released code; deleted after the merge. |
 
+No milestone numbers (`m4-...`) in branch names: a reader of the history does not know them.
 Never name a branch `dev/...`: Git cannot hold `dev` and `dev/0.5` at the same time.
 
 Merges are local `git merge --no-ff`; push, delete remote branches and open PRs only when the
@@ -51,12 +52,12 @@ a milestone summary for learning; the commit history stays the detailed record.
 
 ```bash
 # start a slice
-git switch dev && git switch -c feature/m4-reconciliation
+git switch dev && git switch -c feature/reconciliation
 
 # finish it (tests green)
-git switch dev && git merge --no-ff feature/m4-reconciliation -m "Merge feature/m4-reconciliation into dev"
-git branch -d feature/m4-reconciliation
-git push origin --delete feature/m4-reconciliation   # only if it was pushed and the owner asked
+git switch dev && git merge --no-ff feature/reconciliation -m "Merge feature/reconciliation into dev"
+git branch -d feature/reconciliation
+git push origin --delete feature/reconciliation   # only if it was pushed and the owner asked
 
 # finish a milestone before 1.0 (docs/learn/Mx.md written)
 # on dev: version=0.5.0 in gradle.properties, CHANGELOG.md entry

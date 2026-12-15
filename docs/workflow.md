@@ -21,7 +21,7 @@ pipx install pre-commit && pre-commit install --hook-type commit-msg --hook-type
 Branches and commits follow the project skill
 [`finance-expense-tracker-git`](../.claude/skills/finance-expense-tracker-git/SKILL.md):
 
-1. `git switch dev && git switch -c feature/m<N>-<topic>`.
+1. `git switch dev && git switch -c feature/<topic>` (what it adds, no milestone number).
 2. Code + tests. `./gradlew build` (Docker running) and, for the web app,
    `cd web && npx ng test --watch=false`.
 3. One commit per finished feature, one per passing test suite.
