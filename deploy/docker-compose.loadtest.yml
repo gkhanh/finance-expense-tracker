@@ -1,0 +1,26 @@
+# Overlay for deploy/scripts/load-test.sh. Runs beside the normal stack, with its own volumes, so
+# thousands of test users never reach the databases you work with.
+#
+# Every limit stays on. k6 sends from one address, so it names a different one for each customer, and
+# Nginx believes it, as it believes Caddy in production.
+services:
+  identity-service:
+    ports: !reset []
+  web:
+    ports: !reset []
+    volumes:
+      - ./nginx/realip.conf:/etc/nginx/conf.d/realip.conf:ro
+  banking-core:
+    ports: !reset []
+  bank-simulator:
+    ports: !reset []
+  notification-service:
+    ports: !reset []
+  postgres:
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
