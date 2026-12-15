@@ -12,6 +12,8 @@ spring:
     password: ${CORE_DB_PASSWORD:}
     hikari:
       maximum-pool-size: ${CORE_DB_POOL_SIZE:20}
+  # Migrations run as the owner of the tables (SPRING_FLYWAY_USER, SPRING_FLYWAY_PASSWORD), not as
+  # core_app. Unset, as in the tests, the normal user migrates.
   flyway:
     enabled: true
   kafka:
@@ -94,6 +96,7 @@ banking:
     base-url: ${BANK_BASE_URL:http://localhost:8083}
     api-key: ${BANK_API_KEY:}
     webhook-secret: ${BANK_WEBHOOK_SECRET:}
+    webhook-secret-previous: ${BANK_WEBHOOK_SECRET_PREVIOUS:}   # only during a rotation (docs/runbooks)
     timeout: 5s
     webhook-tolerance: 5m
   withdrawals:

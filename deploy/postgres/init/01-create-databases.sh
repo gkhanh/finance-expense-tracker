@@ -21,6 +21,13 @@ SQL
 }
 
 create_service_database identity     identity_app     "$IDENTITY_DB_PASSWORD"
-create_service_database core         core_app         "$CORE_DB_PASSWORD"
+create_service_database core         core_owner       "$CORE_DB_OWNER_PASSWORD"
 create_service_database notification notification_app "$NOTIFICATION_DB_PASSWORD"
 create_service_database banksim      banksim_app      "$BANKSIM_DB_PASSWORD"
+
+# The ledger's tables belong to core_owner, which only runs migrations. The application connects
+# as core_app and gets its rights from migration V6.
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres -v password="$CORE_DB_PASSWORD" <<'SQL'
+CREATE ROLE core_app LOGIN PASSWORD :'password';
+GRANT CONNECT ON DATABASE core TO core_app;
+SQL

@@ -15,7 +15,7 @@ public class TestcontainersConfig {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:16.16-alpine");
+        return new PostgreSQLContainer("postgres:16.16-alpine").withInitScript("core-app-role.sql");
     }
 
     @Bean

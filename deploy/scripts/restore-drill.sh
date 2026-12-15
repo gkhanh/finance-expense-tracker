@@ -18,7 +18,7 @@ trap 'docker rm --force --volumes "$name" > /dev/null 2>&1 || true' EXIT
 started="$(date +%s)"
 docker run --detach --name "$name" --env POSTGRES_USER=postgres --env POSTGRES_PASSWORD=drill \
     --env IDENTITY_DB_PASSWORD=drill --env CORE_DB_PASSWORD=drill --env NOTIFICATION_DB_PASSWORD=drill \
-    --env BANKSIM_DB_PASSWORD=drill \
+    --env BANKSIM_DB_PASSWORD=drill --env CORE_DB_OWNER_PASSWORD=drill \
     --volume "$(pwd -W 2> /dev/null || pwd)/deploy/postgres/init:/docker-entrypoint-initdb.d:ro" \
     postgres:16.16-alpine > /dev/null
 # Over TCP: while the init scripts run, the server answers only on its local socket.
@@ -26,7 +26,8 @@ until docker exec "$name" pg_isready --quiet --host 127.0.0.1 --username postgre
 
 sh deploy/scripts/restore.sh "$backup" "$name"
 
-problems="$(docker exec -i "$name" psql -qAt -v ON_ERROR_STOP=1 -U postgres -d core < deploy/scripts/ledger-checks.sql)"
+# As core_app: the application must get its rights back too, not only the data.
+problems="$(docker exec -i "$name" psql -qAt -v ON_ERROR_STOP=1 -U core_app -d core < deploy/scripts/ledger-checks.sql)"
 if [ -n "$problems" ]; then
     echo "The restored ledger is NOT consistent:" >&2
     echo "$problems" >&2

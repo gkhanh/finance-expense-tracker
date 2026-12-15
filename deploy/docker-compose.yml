@@ -21,6 +21,7 @@ services:
       POSTGRES_DB: postgres
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?set IDENTITY_DB_PASSWORD in deploy/.env}
       CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?set CORE_DB_PASSWORD in deploy/.env}
+      CORE_DB_OWNER_PASSWORD: ${CORE_DB_OWNER_PASSWORD:?set CORE_DB_OWNER_PASSWORD in deploy/.env}
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD in deploy/.env}
       BANKSIM_DB_PASSWORD: ${BANKSIM_DB_PASSWORD:?set BANKSIM_DB_PASSWORD in deploy/.env}
     volumes:
@@ -179,6 +180,23 @@ services:
         limits:
           memory: 768m
 
+  # One-shot job for volumes from before 0.6: gives the core tables to core_owner (ADR-019).
+  core-owner:
+    profiles: ["app"]
+    image: postgres:16.16-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_SUPERUSER:?set POSTGRES_SUPERUSER in deploy/.env}
+      PGPASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in deploy/.env}
+      CORE_DB_OWNER_PASSWORD: ${CORE_DB_OWNER_PASSWORD:?set CORE_DB_OWNER_PASSWORD in deploy/.env}
+    entrypoint: ["/bin/sh", "/core-owner.sh"]
+    volumes:
+      - ./postgres/core-owner.sh:/core-owner.sh:ro
+
   # Accounts, ledger and transfers: everything that must be atomic with money (ADR-001).
   banking-core:
     profiles: ["app"]
@@ -190,12 +208,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      core-owner:
+        condition: service_completed_successfully
       kafka-init:
         condition: service_completed_successfully
     environment:
       CORE_DB_URL: jdbc:postgresql://postgres:5432/core
       CORE_DB_USER: core_app
       CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?set CORE_DB_PASSWORD in deploy/.env}
+      # Migrations only. The application itself may not change the schema or the ledger's history.
+      SPRING_FLYWAY_USER: core_owner
+      SPRING_FLYWAY_PASSWORD: ${CORE_DB_OWNER_PASSWORD:?set CORE_DB_OWNER_PASSWORD in deploy/.env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       # Tokens are verified locally with identity-service's public keys (fetched once, cached).
       IDENTITY_JWKS_URI: http://identity-service:8081/.well-known/jwks.json
@@ -204,6 +227,8 @@ services:
       BANK_BASE_URL: http://bank-simulator:8083
       BANK_API_KEY: ${BANK_API_KEY:?set BANK_API_KEY in deploy/.env}
       BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?set BANK_WEBHOOK_SECRET in deploy/.env}
+      # Also accepted while the secret is being changed (docs/runbooks/rotate-secrets.md).
+      BANK_WEBHOOK_SECRET_PREVIOUS: ${BANK_WEBHOOK_SECRET_PREVIOUS:-}
     ports:
       - "127.0.0.1:8082:8082"
     healthcheck:
@@ -319,6 +344,10 @@ services:
         condition: service_healthy
       notification-service:
         condition: service_healthy
+    environment:
+      # Requests per second from one address; raised only for a load test.
+      EDGE_API_RATE: ${EDGE_API_RATE:-20}
+      EDGE_SIGNIN_RATE: ${EDGE_SIGNIN_RATE:-5}
     ports:
       - "127.0.0.1:8080:80"
 
