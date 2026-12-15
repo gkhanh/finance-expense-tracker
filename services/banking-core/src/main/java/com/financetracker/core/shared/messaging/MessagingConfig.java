@@ -1,6 +1,8 @@
 package com.financetracker.core.shared.messaging;
 
 import com.financetracker.core.shared.config.CoreProperties;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.util.stream.Stream;
 import javax.sql.DataSource;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
@@ -54,11 +56,15 @@ public class MessagingConfig {
      * Spring Boot applies this bean to every {@code @KafkaListener}.
      */
     @Bean
-    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka, CoreProperties properties) {
+    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka, CoreProperties properties,
+                                          MeterRegistry metrics) {
+        // Registered at 0 now: Prometheus cannot see an increase of a counter that starts at 1.
+        Stream.of("identity.events").forEach(topic -> metrics.counter("events.dead.lettered", "topic", topic));
         DeadLetterPublishingRecoverer deadLetters = new DeadLetterPublishingRecoverer(kafka,
                 (record, exception) -> {
                     log.error("Sending {}-{}@{} to the dead-letter topic: {}", record.topic(), record.partition(),
                             record.offset(), exception.toString());
+                    metrics.counter("events.dead.lettered", "topic", record.topic()).increment();
                     return new TopicPartition(record.topic() + DLQ_SUFFIX, record.partition());
                 });
         CoreProperties.Kafka.Retry retry = properties.kafka().retry();

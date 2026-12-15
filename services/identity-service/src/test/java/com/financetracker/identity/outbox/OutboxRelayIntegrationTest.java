@@ -62,6 +62,36 @@ class OutboxRelayIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void theIdOfTheRequestTravelsWithTheEvent() {
+        String requestId = UUID.randomUUID().toString();
+        String name = unique("trace");
+        String userId = api.post("/api/auth/register").header("X-Request-Id", requestId)
+                .json(Map.of("username", name, "email", name + "@example.com", "password", PASSWORD))
+                .send().field("id");
+
+        ConsumerRecord<String, String> record = findRecord(userId, Duration.ofSeconds(15));
+
+        assertThat(header(record, "correlationId")).isEqualTo(requestId);
+    }
+
+    @Test
+    void theAgeOfTheOldestWaitingEventIsAMetric() {
+        SimpleLock relayLock = pauseScheduledRelay();
+        try {
+            insertOutboxRow("metric");
+            clock.advance(Duration.ofMinutes(5));
+
+            String metrics = api.get("/actuator/prometheus").send().text();
+
+            double age = metrics.lines().filter(line -> line.startsWith("outbox_oldest_age_seconds{")).findFirst()
+                    .map(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1))).orElseThrow();
+            assertThat(age).isGreaterThanOrEqualTo(300);
+        } finally {
+            relayLock.unlock();
+        }
+    }
+
+    @Test
     void rowsStayUnpublishedWhenKafkaFailsAndAreSentLater() {
         SimpleLock relayLock = pauseScheduledRelay();
         try {

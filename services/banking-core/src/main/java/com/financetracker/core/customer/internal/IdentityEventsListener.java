@@ -58,5 +58,6 @@ class IdentityEventsListener {
                 default -> log.debug("Ignoring {} {}", event.eventType(), event.eventId());
             }
         });
+        log.info("Handled {} {}", event.eventType(), event.eventId());
     }
 }

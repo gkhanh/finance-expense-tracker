@@ -17,6 +17,13 @@ identity:
   outbox:
     poll-interval-ms: 100
 
+# Spring Boot switches metric exporters off in tests; the metrics tests scrape the endpoint.
+management:
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
 logging:
   level:
     org.apache.kafka: WARN

@@ -29,6 +29,10 @@ class AccountClosedIntegrationTest extends IntegrationTestBase {
     AvatarStore avatars;
 
     private void accountClosed(UUID eventId, UUID userId) {
+        accountClosed(eventId, userId, UUID.randomUUID().toString());
+    }
+
+    private void accountClosed(UUID eventId, UUID userId, String correlationId) {
         String value = """
                 {"eventId":"%s","eventType":"AccountClosed","occurredAt":"%s",
                  "payload":{"userId":"%s","closedAt":"%s"}}
@@ -36,6 +40,7 @@ class AccountClosedIntegrationTest extends IntegrationTestBase {
         ProducerRecord<String, String> record = new ProducerRecord<>("banking.events", userId.toString(), value);
         record.headers().add("eventId", eventId.toString().getBytes(StandardCharsets.UTF_8));
         record.headers().add("eventType", "AccountClosed".getBytes(StandardCharsets.UTF_8));
+        record.headers().add("correlationId", correlationId.getBytes(StandardCharsets.UTF_8));
         kafka.send(record).join();
     }
 
@@ -92,6 +97,17 @@ class AccountClosedIntegrationTest extends IntegrationTestBase {
         assertThat(jdbc.sql("SELECT payload FROM outbox WHERE message_key = :id AND event_type = 'UserClosed'")
                 .param("id", userId.toString()).query(String.class).list())
                 .singleElement().satisfies(payload -> assertThat(payload).contains("closed_"));
+    }
+
+    @Test
+    void theNextEventBelongsToTheSameRequest() {
+        UUID userId = registerUser().id();
+        String requestId = UUID.randomUUID().toString();
+        accountClosed(UUID.randomUUID(), userId, requestId);
+        await().atMost(WAIT).until(() -> status(userId).equals("CLOSED"));
+
+        assertThat(jdbc.sql("SELECT correlation_id FROM outbox WHERE message_key = :id AND event_type = 'UserClosed'")
+                .param("id", userId.toString()).query(String.class).single()).isEqualTo(requestId);
     }
 
     @Test

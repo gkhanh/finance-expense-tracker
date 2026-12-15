@@ -48,7 +48,7 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/error").permitAll()
+                        .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/error").permitAll()
                         // Called by the bank, not by users: authenticated by its HMAC signature
                         // (bank module), not by a JWT. Nginx does not route it from the internet.
                         .requestMatchers(HttpMethod.POST, "/webhooks/bank").permitAll()

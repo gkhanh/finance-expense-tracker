@@ -1,0 +1,60 @@
+# promtool test rules alerts.test.yml   (runs in CI)
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: one dead letter is enough, because the counter starts at 0
+    interval: 15s
+    input_series:
+      - series: events_dead_lettered_total{application="banking-core", topic="identity.events"}
+        values: "0x20 1x40"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EventsDeadLettered
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: EventsDeadLettered
+        exp_alerts:
+          - exp_labels: { severity: critical, application: banking-core, topic: identity.events }
+            exp_annotations:
+              summary: "banking-core could not process a message of identity.events"
+              action: "Read the message and its exception header in the dead-letter topic, fix, replay."
+
+  - name: a short delay of the outbox is normal, two minutes are not
+    interval: 15s
+    input_series:
+      - series: outbox_oldest_age_seconds{application="banking-core"}
+        values: "30x10 75+15x12"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: OutboxStuck
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: OutboxStuck
+        exp_alerts:
+          - exp_labels: { severity: critical, application: banking-core }
+            exp_annotations:
+              summary: "banking-core has not published an event for 2m 30s"
+              action: "Is Kafka up? Nothing is lost: the rows are sent when it is back."
+
+  - name: one request in ten failing is an alert, a customer's mistake is not
+    interval: 15s
+    input_series:
+      - series: http_server_requests_seconds_count{application="banking-core", outcome="SUCCESS"}
+        values: "0+90x60"
+      - series: http_server_requests_seconds_count{application="banking-core", outcome="SERVER_ERROR"}
+        values: "0+10x60"
+      - series: http_server_requests_seconds_count{application="identity-service", outcome="SUCCESS"}
+        values: "0+50x60"
+      - series: http_server_requests_seconds_count{application="identity-service", outcome="CLIENT_ERROR"}
+        values: "0+50x60"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: critical, application: banking-core }
+            exp_annotations:
+              summary: "banking-core: 10% of requests fail"
+              action: "Search its logs for ERROR, then for the request id of one failure."
