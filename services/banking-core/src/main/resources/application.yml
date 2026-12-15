@@ -23,9 +23,9 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
-        enable.idempotence: true
-        delivery.timeout.ms: 15000
-        request.timeout.ms: 5000
+        "[enable.idempotence]": true
+        "[delivery.timeout.ms]": 15000
+        "[request.timeout.ms]": 5000
     consumer:
       group-id: banking-core
       # A new consumer group starts from the oldest event: users who registered before
@@ -43,10 +43,10 @@ spring:
 
 server:
   port: ${PORT:8082}
-  forward-headers-strategy: native
-  error:
-    include-message: never
-    include-stacktrace: never
+  request:
+    header:
+      forwarded:
+        strategy: web-server
 
 management:
   endpoints:
@@ -63,9 +63,9 @@ management:
     distribution:
       # Buckets, so Prometheus can compute percentiles over all instances together.
       percentiles-histogram:
-        http.server.requests: true
+        "[http.server.requests]": true
       maximum-expected-value:
-        http.server.requests: 10s
+        "[http.server.requests]": 10s
 
 logging:
   pattern:
@@ -87,7 +87,7 @@ banking:
     threshold: 10000000             # ₫; transfers and withdrawals from here on need a fresh second factor
     max-age: 5m
   sandbox:
-    # Demo money for local runs until real deposits exist (M3). Never enable in production.
+    # Demo money without the bank, for local runs and tests. Never enable in production.
     enabled: ${SANDBOX_ENABLED:false}
     max-top-up: 100000000
   outbox:

@@ -19,9 +19,6 @@ spring:
 
 server:
   port: ${PORT:8083}
-  error:
-    include-message: never
-    include-stacktrace: never
 
 management:
   endpoints:
@@ -38,9 +35,9 @@ management:
     distribution:
       # Buckets, so Prometheus can compute percentiles over all instances together.
       percentiles-histogram:
-        http.server.requests: true
+        "[http.server.requests]": true
       maximum-expected-value:
-        http.server.requests: 10s
+        "[http.server.requests]": 10s
 
 logging:
   pattern:

@@ -27,9 +27,9 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
-        enable.idempotence: true   # broker drops duplicates caused by producer retries
-        delivery.timeout.ms: 15000
-        request.timeout.ms: 5000
+        "[enable.idempotence]": true   # broker drops duplicates caused by producer retries
+        "[delivery.timeout.ms]": 15000
+        "[request.timeout.ms]": 5000
     consumer:
       group-id: identity-service
       auto-offset-reset: earliest
@@ -45,8 +45,8 @@ spring:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
-      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
-      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${MAIL_STARTTLS:false}
   mvc:
     problemdetails:
       enabled: true          # RFC 9457 error bodies
@@ -58,10 +58,10 @@ spring:
 server:
   port: ${PORT:8081}
   # Trust X-Forwarded-* only from internal proxies (Nginx/ALB), to get the real client IP.
-  forward-headers-strategy: native
-  error:
-    include-message: never
-    include-stacktrace: never
+  request:
+    header:
+      forwarded:
+        strategy: web-server
 
 management:
   endpoints:
@@ -78,9 +78,9 @@ management:
     distribution:
       # Buckets, so Prometheus can compute percentiles over all instances together.
       percentiles-histogram:
-        http.server.requests: true
+        "[http.server.requests]": true
       maximum-expected-value:
-        http.server.requests: 10s
+        "[http.server.requests]": 10s
 
 logging:
   pattern:

@@ -36,21 +36,21 @@ spring:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
-      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
-      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
-      mail.smtp.connectiontimeout: 5000
-      mail.smtp.timeout: 5000
-      mail.smtp.writetimeout: 5000
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${MAIL_STARTTLS:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
   mvc:
     problemdetails:
       enabled: true
 
 server:
   port: ${PORT:8084}
-  forward-headers-strategy: native
-  error:
-    include-message: never
-    include-stacktrace: never
+  request:
+    header:
+      forwarded:
+        strategy: web-server
 
 management:
   endpoints:
@@ -67,9 +67,9 @@ management:
     distribution:
       # Buckets, so Prometheus can compute percentiles over all instances together.
       percentiles-histogram:
-        http.server.requests: true
+        "[http.server.requests]": true
       maximum-expected-value:
-        http.server.requests: 10s
+        "[http.server.requests]": 10s
   health:
     # The mail server being down must not make the service "not ready": emails just wait.
     mail:
