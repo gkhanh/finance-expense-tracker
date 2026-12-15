@@ -28,7 +28,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"notifications.emails.enabled=false", "notifications.kafka.retry.initial-interval=100ms",
-                "notifications.kafka.retry.max-retries=2"})
+                "notifications.kafka.retry.max-retries=2",
+                // Spring Boot switches metric exporters off in tests; the metrics test scrapes the endpoint.
+                "management.prometheus.metrics.export.enabled=true"})
 @Import(IntegrationTestBase.Infrastructure.class)
 public abstract class IntegrationTestBase {
 
