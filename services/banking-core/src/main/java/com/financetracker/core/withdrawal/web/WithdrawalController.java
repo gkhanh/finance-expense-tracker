@@ -6,7 +6,6 @@ import com.financetracker.core.withdrawal.internal.WithdrawalService;
 import com.financetracker.core.withdrawal.web.WithdrawalDtos.WithdrawalRequest;
 import com.financetracker.core.withdrawal.web.WithdrawalDtos.WithdrawalResponse;
 import jakarta.validation.Valid;
-import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -40,10 +39,8 @@ public class WithdrawalController {
                                    @RequestHeader(value = IdempotentRequests.HEADER, required = false) String key,
                                    @Valid @RequestBody WithdrawalRequest request) {
         CurrentUser user = CurrentUser.from(jwt);
-        Object claim = jwt.getClaim("mfa_at");
-        Instant mfaAt = claim instanceof Number seconds ? Instant.ofEpochSecond(seconds.longValue()) : null;
         return idempotent.execute(user.id(), key, "withdrawal", request, HttpStatus.ACCEPTED,
-                () -> withdrawals.request(user, mfaAt, request));
+                () -> withdrawals.request(user, request));
     }
 
     @GetMapping("/api/withdrawals")

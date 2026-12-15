@@ -52,6 +52,8 @@ export class LoginComponent implements OnInit {
       this.infoMessage = 'Account created. Sign in to set up two-factor authentication.';
     } else if (params.has('reset')) {
       this.infoMessage = 'Password changed. Please sign in again.';
+    } else if (params.has('closed')) {
+      this.infoMessage = 'Your account is closed. Thank you for using Finance Tracker.';
     }
     this.authConfig.load().then((config) => (this.googleEnabled = !!config.googleClientId));
     this.socialAuth.authState.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user: SocialUser | null) => {
@@ -96,7 +98,7 @@ export class LoginComponent implements OnInit {
     this.loading = true;
     this.errorMessage = null;
     this.auth.verify(this.challenge.challengeId, this.method, this.code).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => this.router.navigate([this.auth.homePage()]),
       error: (error) => {
         if (apiErrorCode(error) === 'invalid_challenge') {
           this.restart('This sign-in attempt expired or used all its attempts. Please sign in again.');

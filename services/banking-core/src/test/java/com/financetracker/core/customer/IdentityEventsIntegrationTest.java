@@ -76,6 +76,19 @@ class IdentityEventsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void userClosedErasesTheNameAndKeepsTheWallet() {
+        TestCustomer alice = newCustomer();
+        String replacement = "closed_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
+        publish(UUID.randomUUID(), "UserClosed", alice.id(), """
+                {"eventId":"%s","eventType":"UserClosed","payload":{"userId":"%s","username":"%s"}}
+                """.formatted(UUID.randomUUID(), alice.id(), replacement));
+
+        await().atMost(WAIT).until(() -> jdbc.sql("SELECT username FROM customers WHERE user_id = :id")
+                .param("id", alice.id()).query(String.class).single().equals(replacement));
+        assertThat(walletCount(alice.id())).isEqualTo(1);
+    }
+
+    @Test
     void unknownEventTypesAreRecordedAndIgnored() {
         UUID eventId = UUID.randomUUID();
         publish(eventId, "UserRenamed", UUID.randomUUID(),

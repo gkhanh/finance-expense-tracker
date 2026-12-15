@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +33,9 @@ public final class FakeBank {
 
     public record Payout(UUID id, String key, JsonNode request) {}
 
+    public record StatementLine(UUID id, String direction, long amount, String currency, String counterparty,
+                                String reference, UUID transactionId, Instant createdAt) {}
+
     public record IncomingTransfer(String accountNumber, long amount, String senderName) {}
 
     private static final FakeBank INSTANCE = new FakeBank();
@@ -42,6 +47,7 @@ public final class FakeBank {
     private final Map<UUID, String[]> statusById = new ConcurrentHashMap<>();
     private final Map<String, String> accountsByCustomer = new ConcurrentHashMap<>();
     private final List<IncomingTransfer> incoming = new CopyOnWriteArrayList<>();
+    private final List<StatementLine> statement = new CopyOnWriteArrayList<>();
     private final AtomicInteger accountCounter = new AtomicInteger(10_000_000);
 
     private FakeBank() {
@@ -69,6 +75,23 @@ public final class FakeBank {
 
     public void mode(PayoutMode mode) {
         this.mode = mode;
+    }
+
+    /** Writes "money came in" on the bank's statement, without telling banking-core. */
+    public StatementLine credit(UUID transactionId, String accountNumber, long amount, Instant at) {
+        return line("CREDIT", transactionId, accountNumber, amount, at);
+    }
+
+    /** Writes "withdrawal paid out" on the bank's statement, without telling banking-core. */
+    public StatementLine debit(UUID withdrawalId, long amount, Instant at) {
+        return line("DEBIT", UUID.randomUUID(), withdrawalId.toString(), amount, at);
+    }
+
+    private StatementLine line(String direction, UUID transactionId, String reference, long amount, Instant at) {
+        StatementLine line = new StatementLine(UUID.randomUUID(), direction, amount, "VND", "NGUYEN VAN A",
+                reference, transactionId, at);
+        statement.add(line);
+        return line;
     }
 
     /** Back to accepting payouts; recorded payouts stay (tests look them up by key). */
@@ -111,7 +134,9 @@ public final class FakeBank {
             JsonNode body = method.equals("POST")
                     ? TestApi.JSON.readTree(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8))
                     : null;
-            if (method.equals("POST") && path.equals("/v1/virtual-accounts")) {
+            if (method.equals("POST") && path.equals("/v1/virtual-accounts") && mode == PayoutMode.ERROR) {
+                respond(exchange, 500, "{\"code\":\"internal_error\"}");
+            } else if (method.equals("POST") && path.equals("/v1/virtual-accounts")) {
                 String number = accountsByCustomer.computeIfAbsent(body.path("customerRef").asString(),
                         ref -> "9704" + accountCounter.incrementAndGet());
                 respond(exchange, 200, TestApi.JSON.writeValueAsString(
@@ -122,6 +147,8 @@ public final class FakeBank {
                 respond(exchange, 201, "{\"transactionId\":\"" + UUID.randomUUID() + "\"}");
             } else if (method.equals("POST") && path.equals("/v1/payouts")) {
                 createPayout(exchange, body);
+            } else if (method.equals("GET") && path.equals("/v1/statement")) {
+                answerStatement(exchange);
             } else if (method.equals("GET") && path.startsWith("/v1/payouts/")) {
                 UUID id = UUID.fromString(path.substring("/v1/payouts/".length()));
                 String[] status = statusById.get(id);
@@ -136,6 +163,26 @@ public final class FakeBank {
                 respond(exchange, 404, "{}");
             }
         }
+    }
+
+    private void answerStatement(HttpExchange exchange) throws IOException {
+        if (mode == PayoutMode.ERROR) {
+            respond(exchange, 500, "{\"code\":\"internal_error\"}");
+            return;
+        }
+        Map<String, Instant> range = new HashMap<>();
+        for (String parameter : exchange.getRequestURI().getQuery().split("&")) {
+            String[] pair = parameter.split("=", 2);
+            range.put(pair[0], Instant.parse(pair[1]));
+        }
+        List<Map<String, Object>> lines = statement.stream()
+                .filter(l -> !l.createdAt().isBefore(range.get("from")) && l.createdAt().isBefore(range.get("to")))
+                .map(l -> Map.<String, Object>of("id", l.id().toString(), "direction", l.direction(),
+                        "amount", l.amount(), "currency", l.currency(), "counterparty", l.counterparty(),
+                        "reference", l.reference(), "transactionId", l.transactionId().toString(),
+                        "createdAt", l.createdAt().toString()))
+                .toList();
+        respond(exchange, 200, TestApi.JSON.writeValueAsString(lines));
     }
 
     private void createPayout(HttpExchange exchange, JsonNode body) throws IOException {

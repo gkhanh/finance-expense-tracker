@@ -35,10 +35,6 @@ application-local.properties
 # Docker
 docker-compose.override.yml
 
-# Uploads (old app; replaced by S3 in M5)
-uploads/*
-!uploads/.gitkeep
-
 # jqwik property-test state
 .jqwik-database
 

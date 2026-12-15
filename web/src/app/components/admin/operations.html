@@ -1,0 +1,99 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Operations</h1>
+        <p>Differences with the bank, and payouts that do not finish.</p>
+      </div>
+    </header>
+
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+    @if (info) {
+      <div class="alert success" role="status">{{ info }}</div>
+    }
+
+    <section class="card">
+      <h2>Open differences</h2>
+      @if (issues.length === 0) {
+        <p class="empty">None. The bank and the ledger agree.</p>
+      } @else {
+        <table class="issues">
+          <thead>
+            <tr><th>When</th><th>What</th><th class="number">Bank</th><th class="number">Ledger</th><th>Resolution</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (issue of issues; track issue.id) {
+              <tr>
+                <td>{{ issue.occurredAt | date: 'medium' }}</td>
+                <td>{{ kinds[issue.kind] }}<br /><span class="muted">{{ issue.details }}</span></td>
+                <td class="number">{{ issue.bankAmount === null ? '–' : formatVnd(issue.bankAmount) }}</td>
+                <td class="number">{{ issue.ledgerAmount === null ? '–' : formatVnd(issue.ledgerAmount) }}</td>
+                <td>
+                  <input [(ngModel)]="notes[issue.id]" maxlength="500" placeholder="What was done about it"
+                         [attr.aria-label]="'Resolution of ' + issue.details" />
+                </td>
+                <td>
+                  <button class="btn-secondary" type="button" (click)="resolve(issue)"
+                          [disabled]="busy || !notes[issue.id]?.trim()">Resolve</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Payouts that need attention</h2>
+      @if (withdrawals.length === 0) {
+        <p class="empty">None. Every payout is on its way or done.</p>
+      } @else {
+        <table class="withdrawals">
+          <thead><tr><th>Requested</th><th>Withdrawal</th><th>Status</th><th class="number">Tries</th><th class="number">Amount</th></tr></thead>
+          <tbody>
+            @for (w of withdrawals; track w.id) {
+              <tr>
+                <td>{{ w.createdAt | date: 'medium' }}</td>
+                <td class="muted">{{ w.id }}</td>
+                <td>{{ w.status === 'SENT' ? 'Waiting for the bank' : 'Not accepted by the bank yet' }}</td>
+                <td class="number">{{ w.attempts }}</td>
+                <td class="number">{{ formatVnd(w.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Reconciled days</h2>
+      <form class="inline" (ngSubmit)="reconcile()">
+        <div class="form-group">
+          <label for="day">Day</label>
+          <input id="day" name="day" type="date" [(ngModel)]="day" required />
+        </div>
+        <button class="btn-primary" type="submit" [disabled]="busy || !day">Reconcile this day</button>
+      </form>
+      @if (runs.length > 0) {
+        <table class="runs">
+          <thead><tr><th>Day</th><th class="number">Bank lines</th><th class="number">Net at the bank</th><th class="number">Net in the ledger</th><th class="number">Differences</th></tr></thead>
+          <tbody>
+            @for (run of runs; track run.businessDate) {
+              <tr>
+                <td>{{ run.businessDate }}</td>
+                <td class="number">{{ run.bankLines }}</td>
+                <td class="number">{{ formatVnd(run.bankNet) }}</td>
+                <td class="number">{{ formatVnd(run.ledgerNet) }}</td>
+                <td class="number" [class.bad]="run.differences > 0">{{ run.differences }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  </main>
+</div>

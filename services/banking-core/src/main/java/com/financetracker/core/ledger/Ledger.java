@@ -96,11 +96,30 @@ public class Ledger {
     }
 
     /**
+     * Changes a wallet's status under the row lock that every transfer and withdrawal takes: a
+     * movement either finishes before the change or sees it. CLOSED is final.
+     *
+     * @return the status before
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public AccountStatus changeStatus(UUID walletId, AccountStatus status) {
+        AccountStatus before = lockWallets(List.of(walletId)).get(walletId).status();
+        if (before == AccountStatus.CLOSED && status != AccountStatus.CLOSED) {
+            throw new IllegalStateException("Wallet " + walletId + " is closed for good");
+        }
+        if (before != status) {
+            repository.updateWalletStatus(walletId, status);
+        }
+        return before;
+    }
+
+    /**
      * Writes one balanced journal entry and updates the cached wallet balances.
      *
      * @param referenceId the business event (transfer id, ...); posting the same type and
      *                    reference twice throws {@link DuplicateEntryException}
      * @throws InsufficientFundsException if a wallet would go below zero
+     * @throws AccountClosedException     if a wallet is closed
      * @throws IllegalArgumentException   if the legs do not balance or name unknown accounts
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -116,7 +135,12 @@ public class Ledger {
         // Lock the wallets (system accounts are never locked: see V1 schema, "hot account").
         List<UUID> walletIds = accounts.values().stream().filter(AccountRow::isWallet).map(AccountRow::id).toList();
         Map<UUID, Money> balances = new LinkedHashMap<>();
-        lockWallets(walletIds).forEach((id, wallet) -> balances.put(id, wallet.balance()));
+        lockWallets(walletIds).forEach((id, wallet) -> {
+            if (wallet.status() == AccountStatus.CLOSED) {
+                throw new AccountClosedException();
+            }
+            balances.put(id, wallet.balance());
+        });
 
         Instant now = now();
         UUID entryId = UUID.randomUUID();
@@ -163,6 +187,12 @@ public class Ledger {
     @Transactional(readOnly = true)
     public Optional<StatementLine> statementLine(UUID walletId, UUID lineId) {
         return repository.findLine(lineId, walletId);
+    }
+
+    /** The movements on a system account in [from, to), oldest first. */
+    @Transactional(readOnly = true)
+    public List<SystemPosting> systemPostings(AccountType type, Instant from, Instant to) {
+        return repository.postingsBetween(systemAccount(type), from, to);
     }
 
     private static void requireBalanced(List<Leg> legs) {

@@ -8,10 +8,11 @@
 Uses only the Python standard library. CI runs it after starting the stack.
 Each milestone adds its own checks at the end.
 """
-import base64, hashlib, hmac, json, re, struct, time, urllib.error, urllib.request, uuid
+import base64, datetime, hashlib, hmac, json, os, re, struct, subprocess, time, urllib.error, urllib.request, uuid
 
-BASE = "http://localhost:8080"
-MAILPIT = "http://localhost:8025"
+# Not "localhost": Windows tries IPv6 first, where Docker does not listen, and loses 2 s per call.
+BASE = "http://127.0.0.1:8080"
+MAILPIT = "http://127.0.0.1:8025"
 
 
 def call(method, path, body=None, token=None, cookie=None, base=BASE, headers=None):
@@ -46,6 +47,17 @@ def check(name, condition, detail=""):
     if not condition:
         raise SystemExit(1)
 
+
+DEPLOY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def in_container(service, command, stdin=""):
+    return subprocess.run(["docker", "compose", "-f", DEPLOY + "/docker-compose.yml", "exec", "-T", service, "sh", "-c",
+                           command], input=stdin, capture_output=True, text=True, check=True).stdout
+
+
+# One run registers six users and the limit is ten an hour per address, so a second run needs clean counters.
+in_container("redis", "R='redis-cli --no-auth-warning -a '$REDIS_PASSWORD; $R --scan --pattern 'rl:*' | xargs -r $R del")
 
 status, headers, body = call("GET", "/login")
 check("index.html served for Angular routes", status == 200 and "<app-root" in body)
@@ -202,5 +214,135 @@ check("bank webhook endpoint not reachable through the edge", "invalid_signature
 
 status, _, body = call("POST", "/api/users/me/step-up", {"code": totp(totp_secret, time.time() + 30)}, token=alice_token)
 check("step-up with a fresh TOTP code returns a new token", status == 200 and json.loads(body)["accessToken"], body)
+
+# ---------------- M4: notifications ----------------
+
+
+def feed(token):
+    status, _, body = call("GET", "/api/notifications?limit=20", token=token)
+    return json.loads(body) if status == 200 else {"items": [], "unreadCount": 0}
+
+
+bob_feed = wait_until(lambda: feed(bob_token),
+                      lambda f: {"TRANSFER_RECEIVED", "DEPOSIT_RECEIVED", "WITHDRAWAL_COMPLETED", "WITHDRAWAL_FAILED"}
+                      <= {n["kind"] for n in f["items"]})
+check("feed has transfer, deposit and both withdrawal results",
+      {"TRANSFER_RECEIVED", "DEPOSIT_RECEIVED", "WITHDRAWAL_COMPLETED", "WITHDRAWAL_FAILED"}
+      <= {n["kind"] for n in bob_feed["items"]}, bob_feed)
+check("unread count", bob_feed["unreadCount"] >= 4, bob_feed)
+status, _, _ = call("PUT", "/api/notifications/read-all", token=bob_token)
+check("mark all as read 204", status == 204 and feed(bob_token)["unreadCount"] == 0)
+status, _, _ = call("PUT", "/api/notifications/" + bob_feed["items"][0]["id"] + "/read", token=alice_token)
+check("someone else's notification is 404", status == 404)
+
+
+def mails_to(address):
+    _, _, body = call("GET", "/api/v1/search?query=" + urllib.request.quote("to:" + address), base=MAILPIT)
+    return json.loads(body)["messages"]
+
+
+bob_mails = wait_until(lambda: mails_to(bob_name + "@example.com"),
+                       lambda m: any("Withdrawal failed" in x["Subject"] for x in m))
+check("notification emails reached Mailpit", any("Withdrawal failed" in x["Subject"] for x in bob_mails),
+      [x["Subject"] for x in bob_mails])
+
+# ---------------- M4: reconciliation and the back office ----------------
+
+
+def set_chaos(**changes):
+    """Switches the bank simulator's faults, from inside its container (it is not public)."""
+    settings = {"payoutFailureRate": 0.0, "settleDelayMs": 2000, "responseDelayMs": 0,
+                "duplicateWebhooks": False, "shuffleWebhooks": False, "loseWebhooks": False, **changes}
+    body = json.dumps(settings)
+    answer = in_container("bank-simulator", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8083; "
+                          "{ printf \"PUT /v1/chaos HTTP/1.0\\r\\nAuthorization: Bearer %s\\r\\n"
+                          "Content-Type: application/json\\r\\nContent-Length: " + str(len(body)) +
+                          "\\r\\n\\r\\n\" \"$BANK_API_KEY\"; cat; } >&3; cat <&3'", body)
+    check("bank simulator chaos set", " 200 " in answer.splitlines()[0], answer[:300])
+
+
+status, _, _ = call("GET", "/api/admin/recon/issues", token=bob_token)
+check("a customer cannot open the back office", status == 403)
+
+admin_name = "smoke_" + uuid.uuid4().hex[:8]
+call("POST", "/api/auth/register", {"username": admin_name, "email": admin_name + "@example.com", "password": password})
+subprocess.run(["sh", "deploy/scripts/set-role.sh", admin_name, "ADMIN"], cwd=os.path.dirname(DEPLOY), check=True,
+               capture_output=True)
+_, _, body = call("POST", "/api/auth/login", {"login": admin_name, "password": password})
+ch = json.loads(body)
+_, _, body = call("POST", "/api/auth/login/verify",
+                  {"challengeId": ch["challengeId"], "method": "TOTP", "code": totp(ch["totpSecret"])})
+admin_token = json.loads(body)["accessToken"]
+check("role given by set-role.sh is in the token", json.loads(body)["user"]["role"] == "ADMIN", body)
+
+today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=7))).date().isoformat()
+
+
+def reconcile():
+    status, _, body = call("PUT", "/api/admin/recon/runs/" + today, {}, token=admin_token)
+    check("reconciliation of today runs", status == 200, body)
+    _, _, body = call("GET", "/api/admin/recon/issues?status=OPEN", token=admin_token)
+    return [i for i in json.loads(body)
+            if account["accountNumber"] in i["details"] or withdrawal_id in i["details"]]
+
+
+check("deposits and payouts of this run match the bank's statement", reconcile() == [])
+set_chaos(loseWebhooks=True)
+try:
+    call("POST", "/api/sandbox/bank-transfer", {"amount": 123_000}, token=bob_token)
+finally:
+    set_chaos()
+issues = reconcile()
+check("a lost webhook is found by reconciliation",
+      [(i["kind"], i["bankAmount"]) for i in issues] == [("MISSING_IN_LEDGER", 123_000)], issues)
+status, _, body = call("PUT", "/api/admin/recon/issues/" + issues[0]["id"] + "/resolution", {"note": "Smoke test"},
+                       token=admin_token)
+check("issue resolved with a note", status == 200 and json.loads(body)["resolvedBy"] == admin_name, body)
+
+_, _, body = call("GET", "/api/admin/customers?username=" + bob_name, token=admin_token)
+bob_id = json.loads(body)["id"]
+status, _, body = call("PUT", "/api/admin/customers/" + bob_id + "/status", {"status": "FROZEN", "reason": "Smoke test"},
+                       token=admin_token)
+check("admin freezes a customer", status == 200 and json.loads(body)["status"] == "FROZEN", body)
+status, _, body = call("POST", "/api/transfers", {"toUsername": name, "amount": 1_000, "currency": "VND"},
+                       token=bob_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+check("a frozen customer cannot send", status == 422 and "account_frozen" in body, body)
+call("PUT", "/api/admin/customers/" + bob_id + "/status", {"status": "ACTIVE", "reason": "Smoke test"}, token=admin_token)
+_, _, body = call("GET", "/api/admin/actions", token=admin_token)
+mine = [a["action"] for a in json.loads(body) if a["adminUsername"] == admin_name]
+check("every staff action is recorded",
+      sorted(mine) == ["CUSTOMER_FROZEN", "CUSTOMER_UNFROZEN", "ISSUE_RESOLVED", "RECON_RUN", "RECON_RUN"], mine)
+status, _, body = call("GET", "/api/admin/audit-log?username=" + admin_name, token=admin_token)
+check("security events come from identity-service", status == 200 and "ROLE_CHANGED" in body, body[:300])
+
+# ---------------- M4: closing an account ----------------
+carol_name, carol_token = new_signed_in_user()
+wait_for_wallet(carol_token)
+call("POST", "/api/sandbox/top-up", {"amount": 5_000}, token=carol_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+
+
+def close_account():
+    return call("POST", "/api/accounts/me/closure", {}, token=carol_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+
+
+status, _, body = close_account()
+check("an account with money cannot be closed", status == 422 and "balance_not_zero" in body, body)
+call("POST", "/api/transfers", {"toUsername": bob_name, "amount": 5_000, "currency": "VND"}, token=carol_token,
+     headers={"Idempotency-Key": str(uuid.uuid4())})
+status, _, body = close_account()
+check("the empty account is closed", status == 200 and json.loads(body)["status"] == "CLOSED", body)
+
+
+def register_as(username, address):
+    return call("POST", "/api/auth/register", {"username": username, "email": address, "password": password})[0]
+
+
+status = wait_until(lambda: call("POST", "/api/auth/login", {"login": carol_name, "password": password})[0],
+                    lambda s: s == 401, timeout=20)
+check("identity-service erased the user: the old login is refused", status == 401, status)
+status = register_as(carol_name, "other_" + carol_name + "@example.com")
+check("the username is never given out again", status == 409, status)
+status = register_as("smoke_" + uuid.uuid4().hex[:8], carol_name + "@example.com")
+check("the email can register again", status == 201, status)
 
 print("All smoke checks passed for user", me["id"])

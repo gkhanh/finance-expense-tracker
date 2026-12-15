@@ -1,7 +1,11 @@
 package com.financetracker.core.bank;
 
+import com.financetracker.core.shared.web.ApiException;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 
 /**
  * The partner bank, as banking-core sees it. Every call that creates something carries an
@@ -23,8 +27,21 @@ public interface BankClient {
     /** Empty if the bank does not know the payout. Throws {@link BankUnavailableException}. */
     Optional<Payout> findPayout(UUID payoutId);
 
+    /** Every movement on our account at the bank in [from, to). Throws {@link BankUnavailableException}. */
+    List<StatementLine> statement(Instant from, Instant to);
+
     /** Sandbox only: makes the bank send a transfer in, exactly as a real customer would. */
     UUID simulateIncomingTransfer(String accountNumber, long amount, String senderName);
+
+    /**
+     * One line of the bank's statement.
+     *
+     * @param direction     CREDIT (money in) or DEBIT (money out)
+     * @param reference     deposit: the virtual account number; payout: our withdrawal id
+     * @param transactionId the bank's id of the movement; null on deposit lines from before M4
+     */
+    record StatementLine(UUID id, String direction, long amount, String currency, String counterparty,
+                         String reference, UUID transactionId, Instant createdAt) {}
 
     record VirtualAccount(String accountNumber, String bankName) {}
 
@@ -44,10 +61,20 @@ public interface BankClient {
         public enum Outcome { ACCEPTED, REJECTED, UNKNOWN }
     }
 
-    /** The bank did not answer, or answered with a 5xx. */
-    class BankUnavailableException extends RuntimeException {
-        public BankUnavailableException(String message, Throwable cause) {
-            super(message, cause);
+    /** The bank did not answer, or answered with a 5xx. Reaches a client as 503, not as our bug. */
+    class BankUnavailableException extends ApiException {
+        private final String detail;
+
+        public BankUnavailableException(String detail, Throwable cause) {
+            super(HttpStatus.SERVICE_UNAVAILABLE, "bank_unavailable",
+                    "The bank is not answering. Please try again in a few minutes.");
+            this.detail = detail;
+            initCause(cause);
+        }
+
+        /** What happened, for our logs. */
+        public String detail() {
+            return detail;
         }
     }
 }

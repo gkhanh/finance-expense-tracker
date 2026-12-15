@@ -22,6 +22,10 @@
 | Consumers | duplicate event, unknown event type, malformed message → DLQ, failure → retries → DLQ |
 | Outbox | Kafka down keeps rows; published once acknowledged; old rows cleaned up |
 | Bank (M3) | timeout after the bank paid, duplicate and out-of-order webhooks, bad signatures, failed payout reversal |
+| Notifications (M4) | duplicate event, address unknown yet, mail server down, other people's entries |
+| Reconciliation (M4) | lost, late and duplicate movements, wrong amount, midnight, bank down, repeated run |
+| Back office (M4) | each role reaches only its part, freeze against running transfers, every change logged once |
+| Account closure (M4) | money or withdrawal left, racing transfer, duplicate event, retired username, nothing personal left |
 
 Each old-app bug has a named regression test: see `docs/learn/M1.md`, section 4.
 

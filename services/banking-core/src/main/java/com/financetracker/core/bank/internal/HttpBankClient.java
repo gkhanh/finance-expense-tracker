@@ -4,6 +4,9 @@ import com.financetracker.core.bank.BankClient;
 import com.financetracker.core.shared.config.CoreProperties;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,6 +89,23 @@ class HttpBankClient implements BankClient {
             return Optional.empty();
         }
         return Optional.of(payout(ok(response)));
+    }
+
+    @Override
+    public List<StatementLine> statement(Instant from, Instant to) {
+        JsonNode body = call(() -> http.get()
+                .uri("/v1/statement?from={from}&to={to}", from.toString(), to.toString())
+                .retrieve().toEntity(String.class));
+        List<StatementLine> lines = new ArrayList<>();
+        for (JsonNode line : body) {
+            JsonNode transaction = line.path("transactionId");
+            lines.add(new StatementLine(UUID.fromString(line.path("id").asString()), line.path("direction").asString(),
+                    line.path("amount").asLong(), line.path("currency").asString(),
+                    line.path("counterparty").asString(), line.path("reference").asString(),
+                    transaction.isString() ? UUID.fromString(transaction.asString()) : null,
+                    Instant.parse(line.path("createdAt").asString())));
+        }
+        return lines;
     }
 
     @Override

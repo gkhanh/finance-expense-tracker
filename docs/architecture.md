@@ -19,10 +19,10 @@ flowchart LR
 
 | Component | Responsibility | Tech | Owns data | Publishes | Consumes | Status |
 |---|---|---|---|---|---|---|
-| `web` + Nginx | Angular app; the only public entry; routes `/api/(auth\|users\|avatars)` to identity, other `/api` to banking-core | Angular 21, Nginx 1.30 | – | – | – | M1 |
-| `identity-service` | Users, passwords, 2FA, Google sign-in, sessions, RS256 tokens + JWKS, avatars | Spring Boot 4, Postgres `identity`, Redis | users, challenges, refresh tokens, audit log | `identity.events` | – | M1 |
-| `banking-core` | Wallets, double-entry ledger, P2P transfers, deposits and withdrawals through the bank; later reconciliation, admin | Spring Boot 4 + Spring Modulith, Postgres `core` | accounts, journal entries, postings, transfers | `banking.events` | `identity.events` | M2 |
-| `notification-service` | Emails and in-app feed from banking events | Spring Boot 4, Postgres `notification` | notifications | – | `banking.events` | M4 |
+| `web` + Nginx | Angular app; the only public entry; routes `/api/(auth\|users\|avatars)` and `/api/admin/audit-log` to identity, `/api/notifications` to notification-service, other `/api` to banking-core | Angular 21, Nginx 1.30 | – | – | – | M1 |
+| `identity-service` | Users, passwords, 2FA, Google sign-in, sessions, RS256 tokens + JWKS, avatars | Spring Boot 4, Postgres `identity`, Redis | users, challenges, refresh tokens, audit log | `identity.events` | `banking.events` (`AccountClosed`) | M1 |
+| `banking-core` | Wallets, double-entry ledger, P2P transfers, deposits and withdrawals through the bank, daily reconciliation, back office, account closure | Spring Boot 4 + Spring Modulith, Postgres `core` | accounts, journal entries, postings, transfers, withdrawals, recon issues, admin actions | `banking.events` | `identity.events` | M2 |
+| `notification-service` | Emails and in-app feed from banking events | Spring Boot 4, Postgres `notification` | recipients, notifications, emails | – | `banking.events`, `identity.events` | M4 |
 | `bank-simulator` | Fake partner bank with configurable failures | Spring Boot 4, Postgres `banksim` | virtual accounts, payouts, statement | webhooks | payout calls | M3 |
 | Kafka | Events between services, keyed by user id, 6 partitions, `*.dlq` topics | Kafka 4.3 (KRaft) | – | – | – | M0 |
 
@@ -52,7 +52,8 @@ another service's database). Schema changes are Flyway migrations, never edited 
 | Data | Where | Written by |
 |---|---|---|
 | Users, credentials, 2FA, sessions | `identity` | identity-service only |
-| Wallets, ledger, transfers | `core` | banking-core only (ledger tables append-only) |
+| Wallets, ledger, transfers, reconciliation, staff actions | `core` | banking-core only (ledger and staff log append-only) |
+| Email addresses (copy), feed, emails | `notification` | notification-service only |
 | Rate-limit counters | Redis | identity-service |
 | Avatars | Docker volume (S3 in M5) | identity-service |
 
@@ -80,6 +81,21 @@ another service's database). Schema changes are Flyway migrations, never edited 
    conditional update ([ADR-013](adr/013-withdrawal-state-machine-and-payout-dispatcher.md)).
    Amounts from 10,000,000 ₫ need a step-up token (`mfa_at` under 5 minutes old).
    Details: [docs/design/M3.md](design/M3.md) and [docs/learn/M3.md](learn/M3.md).
+6. **Notification**: a banking event → feed entry and a `PENDING` email in one transaction → a
+   job sends the email with retries. Nothing in the money path waits for it
+   ([ADR-014](adr/014-email-outbox-in-a-separate-service.md)).
+7. **Reconciliation**: every night at 02:00 the bank's statement is matched one to one with
+   `BANK_SETTLEMENT` for the last two days; differences become issues in the back office. Nothing
+   is corrected automatically ([ADR-015](adr/015-daily-reconciliation-reports-never-corrects.md)).
+8. **Account closure**: banking-core closes the empty wallet → `AccountClosed` → identity erases
+   the user → `UserClosed` → the other services erase their copy
+   ([ADR-016](adr/016-account-closure-as-a-choreographed-saga.md)).
+
+Flows 6 to 8 are explained in [docs/learn/M4.md](learn/M4.md).
+
+Roles: `CUSTOMER` uses the banking API; `FINANCE` sees the back office and handles issues; `ADMIN`
+also freezes customers and reads the logs. Staff have no wallet. Roles are set only with
+`deploy/scripts/set-role.sh`.
 
 ## 6. Non-functional requirements
 
@@ -95,8 +111,8 @@ another service's database). Schema changes are Flyway migrations, never edited 
 - One Postgres and one Kafka broker: no high availability yet (RDS Multi-AZ in the M6 test).
 - The bank is a simulator; a real bank needs its own API format, contract on idempotency keys,
   and webhook secret rotation (two secrets accepted during a rotation, M5).
-- Stuck withdrawals and UNMATCHED deposits are only in the database until the admin screen and
-  reconciliation exist (M4).
+- Differences are shown, not fixed: booking lost money still needs a developer and a new entry.
+- Step-up is per transfer or withdrawal; many smaller ones are stopped only by the daily limit.
 - The app role owns its tables, so it could drop the ledger triggers; a separate migration
   role is planned for M5.
 - The outbox relay polls every 0.5 s; change-data-capture would remove the delay (ADR-004).

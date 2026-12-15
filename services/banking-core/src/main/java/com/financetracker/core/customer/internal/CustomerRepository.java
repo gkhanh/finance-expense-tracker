@@ -35,6 +35,14 @@ public class CustomerRepository {
                 .update() == 1;
     }
 
+    /** Nothing to do for a user this service never knew. */
+    void rename(UUID userId, String username) {
+        jdbc.sql("UPDATE customers SET username = :username WHERE user_id = :id")
+                .param("username", username)
+                .param("id", userId)
+                .update();
+    }
+
     public Optional<Customer> findById(UUID userId) {
         return jdbc.sql("SELECT user_id, username FROM customers WHERE user_id = :id")
                 .param("id", userId)

@@ -32,8 +32,8 @@ Why it is split this way: [ADR-001](docs/adr/001-split-services-by-consistency-b
 | M1 identity-service on Postgres, security fixes | 0.2 | ✅ Done |
 | M2 Accounts, ledger, P2P transfers | 0.3 | ✅ Done |
 | M3 Deposits and withdrawals via the bank simulator | 0.4 | ✅ Done |
-| M4 Notifications, reconciliation, back office | 0.5 | Next |
-| M5 Hardening and EC2 deployment | 0.6 | Planned |
+| M4 Notifications, reconciliation, back office, account closure | 0.5 | ✅ Done |
+| M5 Hardening and EC2 deployment | 0.6 | In progress |
 | M6 Scale test (ALB + Auto Scaling + RDS) and interview pack | 1.0 | Planned |
 
 The full plan is in [PLAN.md](PLAN.md); the changes per release are in [CHANGELOG.md](CHANGELOG.md).
@@ -45,7 +45,7 @@ Requirements: JDK 25, Docker, Node 24 (for the web app).
 deploy/scripts/generate-dev-secrets.sh                 # creates deploy/.env and a JWT signing key
 ./gradlew build                                        # builds and tests everything (Docker must run)
 
-# the whole app: infrastructure + identity-service + banking-core + bank-simulator + web behind Nginx
+# the whole app: infrastructure, the four services and the web app behind Nginx
 docker compose -f deploy/docker-compose.yml --profile app up -d --build --wait
 python3 deploy/scripts/smoke-test.py                   # end-to-end check through Nginx
 ```
@@ -56,11 +56,15 @@ without them, the Google button is hidden and emails land in Mailpit. Locally
 dashboard has a demo top-up. Withdrawals to an account number starting with `000` always fail
 (to see a reversal); `PUT /v1/chaos` on the simulator turns on more failures.
 
+The back office needs a staff account. Register a new user (staff have no wallet), then:
+`deploy/scripts/set-role.sh <username> ADMIN` (or `FINANCE`), and sign in.
+
 | Tool | Address |
 |---|---|
 | Web app (through Nginx) | http://localhost:8080 |
 | identity-service (direct) | http://localhost:8081 |
 | banking-core (direct) | http://localhost:8082 |
+| notification-service (direct) | http://localhost:8084 |
 | bank-simulator (direct, `Authorization: Bearer $BANK_API_KEY`) | http://localhost:8083 |
 | Postgres | `localhost:5432` (databases `identity`, `core`, `notification`, `banksim`) |
 | Kafka | `localhost:29092` |
@@ -77,10 +81,12 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
 ```
 
 ## Learning docs
+- **Start here:** [reading guide](docs/README.md) · [v1 compared with today](docs/v1-review.md)
 - [01 – The problem](docs/01-problem.md) and [02 – Money flow and the ledger](docs/02-money-flow.md)
 - [Architecture decisions](docs/adr/README.md)
 - Per milestone: what was built, why, failure scenarios, interview Q&A, rebuild steps:
-  [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md) · [M2](docs/learn/M2.md) · [M3](docs/learn/M3.md)
+  [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md) · [M2](docs/learn/M2.md) · [M3](docs/learn/M3.md) ·
+  [M4](docs/learn/M4.md)
 - The commit history tells the same story: `git log --reverse --first-parent dev` lists one
   merge per feature, and each commit message explains why the change was made.
 

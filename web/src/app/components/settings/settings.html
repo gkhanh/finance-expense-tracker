@@ -42,6 +42,36 @@
           To change your password, sign out and use "Forgot password?". All your devices are signed out after a reset.
         </p>
       </div>
+
+      @if (!isStaff) {
+        <div class="card settings-card close-account">
+          <h2>Close account</h2>
+          <p class="warning-text">
+            This cannot be undone. Your balance must be 0 and no withdrawal may be on its way. We delete
+            your name, email and picture. Past transfers stay in the books, as the law asks of a bank.
+            Your username cannot be used again by anyone.
+          </p>
+          @if (closeError) {
+            <div class="alert error" role="alert">{{ closeError }}</div>
+          }
+          @if (needsStepUp) {
+            <div class="form-group">
+              <label for="close-code">Code from your authenticator app</label>
+              <input id="close-code" name="code" [(ngModel)]="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+            </div>
+            <button type="button" class="btn-danger" (click)="confirmStepUp()" [disabled]="closing || code.length !== 6">
+              Confirm and close
+            </button>
+          } @else {
+            <div class="form-group">
+              <label for="confirm-username">Type your username to confirm</label>
+              <input id="confirm-username" name="confirmUsername" [(ngModel)]="confirmUsername" autocomplete="off" />
+            </div>
+            <button type="button" class="btn-danger" (click)="closeAccount()"
+                    [disabled]="closing || confirmUsername !== user()?.username">Close my account</button>
+          }
+        </div>
+      }
     </div>
   </main>
 </div>

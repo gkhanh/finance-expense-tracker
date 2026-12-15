@@ -21,11 +21,12 @@ pipx install pre-commit && pre-commit install --hook-type commit-msg --hook-type
 Branches and commits follow the project skill
 [`finance-expense-tracker-git`](../.claude/skills/finance-expense-tracker-git/SKILL.md):
 
-1. `git switch dev && git switch -c feature/m<N>-<topic>`.
+1. `git switch dev && git switch -c feature/<topic>` (what it adds, no milestone number).
 2. Code + tests. `./gradlew build` (Docker running) and, for the web app,
    `cd web && npx ng test --watch=false`.
 3. One commit per finished feature, one per passing test suite.
-4. `git switch dev && git merge --no-ff feature/...` when the slice is done.
+4. `git switch dev && git merge --no-ff feature/...` when the slice is done, then delete the
+   branch. The merge commit keeps its name and history.
 
 ## Running locally
 
@@ -40,9 +41,14 @@ docker compose -f deploy/docker-compose.yml --profile app down        # add -v t
 
 ## Release / deploy
 
-A release per milestone: `release/X.Y` from `dev`, version and CHANGELOG, full build with
-`--rerun-tasks`, merge to `main`, tag `vX.Y.Z`, merge back into `dev`. Recipes are in the git
-skill. Deployment to EC2 is described in `docs/runbooks/` from M5.
+Before 1.0, a finished milestone is a tag, not a release: version and CHANGELOG on `dev`, full
+build with `--rerun-tasks --no-build-cache`, merge to `main`, tag `v0.Y.0`, merge back into
+`dev`. From 1.0 on, releases go through a `release/X.Y` branch. Recipes are in the git skill.
+
+M0 to M3 (0.1 to 0.4) still used release branches. Those and the merged feature branches were
+deleted on 2026-12-15; the tags and merge commits keep their history.
+
+Deployment to EC2 is described in `docs/runbooks/` from M5.
 
 ## Troubleshooting
 

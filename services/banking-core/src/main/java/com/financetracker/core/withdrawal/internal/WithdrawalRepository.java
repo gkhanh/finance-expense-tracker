@@ -112,6 +112,28 @@ public class WithdrawalRepository {
                 .param("cutoff", Db.ts(cutoff)).param("limit", limit).query(WithdrawalRepository::map).list();
     }
 
+    public boolean hasOpen(UUID userId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM withdrawals WHERE user_id = :user AND status IN ('REQUESTED', 'SENT'))")
+                .param("user", userId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** Not final, and created before {@code cutoff} or still refused after {@code attempts} tries. */
+    public List<Withdrawal> findOpen(Instant cutoff, int attempts, int limit) {
+        return jdbc.sql("""
+                        SELECT * FROM withdrawals
+                        WHERE status IN ('REQUESTED', 'SENT')
+                          AND (created_at < :cutoff OR (status = 'REQUESTED' AND attempts >= :attempts))
+                        ORDER BY created_at LIMIT :limit
+                        """)
+                .param("cutoff", Db.ts(cutoff))
+                .param("attempts", attempts)
+                .param("limit", limit)
+                .query(WithdrawalRepository::map)
+                .list();
+    }
+
     /** The bank still has it pending: look again after another {@code stuckAfter}. */
     void touch(UUID id, Instant now) {
         jdbc.sql("UPDATE withdrawals SET updated_at = :now WHERE id = :id AND status = 'SENT'")

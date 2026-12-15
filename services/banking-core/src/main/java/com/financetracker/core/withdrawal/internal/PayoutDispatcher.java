@@ -85,7 +85,7 @@ public class PayoutDispatcher implements BankWebhookHandler {
                     default -> withdrawals.touch(w.id(), clock.instant());
                 }
             } catch (BankUnavailableException e) {
-                log.warn("Could not check stuck withdrawal {}: {}", w.id(), e.getMessage());
+                log.warn("Could not check stuck withdrawal {}: {}", w.id(), e.detail());
             }
         }
         return stuck.size();

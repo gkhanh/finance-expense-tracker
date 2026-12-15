@@ -88,11 +88,31 @@ describe('SendMoneyComponent', () => {
     expect(http.expectOne('/api/transfers').request.headers.get('Idempotency-Key')).not.toBe(editedKey);
   });
 
+  it('asks for a code for a large transfer, then sends it again with the same key', () => {
+    fill();
+    component.amount = 15_000_000;
+    component.changed();
+    component.send();
+    const first = http.expectOne('/api/transfers');
+    first.flush({ code: 'step_up_required' }, { status: 403, statusText: 'Forbidden' });
+    expect(component.needsStepUp).toBe(true);
+
+    component.code = '123456';
+    component.confirmStepUp();
+    http.expectOne('/api/users/me/step-up').flush({ accessToken: 'access-2', expiresIn: 900 });
+
+    const retry = http.expectOne('/api/transfers');
+    expect(retry.request.headers.get('Idempotency-Key')).toBe(first.request.headers.get('Idempotency-Key'));
+    retry.flush({ ...SENT, amount: 15_000_000 }, { status: 201, statusText: 'Created' });
+    expect(component.needsStepUp).toBe(false);
+    expect(component.sent?.amount).toBe(15_000_000);
+  });
+
   it('ignores a second click while a send is in flight', () => {
     fill();
     component.send();
     component.send();
     http.expectOne('/api/transfers');
-    http.verify();
+    http.expectNone('/api/transfers');
   });
 });

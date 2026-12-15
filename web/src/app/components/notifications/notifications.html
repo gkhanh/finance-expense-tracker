@@ -1,0 +1,40 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Notifications</h1>
+        <p>{{ unread() === 0 ? 'You are up to date.' : unread() + ' unread' }}</p>
+      </div>
+      @if (unread() > 0) {
+        <button class="btn-secondary" type="button" (click)="markAllRead()">Mark all as read</button>
+      }
+    </header>
+
+    <section class="card">
+      @if (error) {
+        <div class="alert error" role="alert">{{ error }}</div>
+      }
+      @if (items.length === 0 && !loading && !error) {
+        <p class="empty">Nothing here yet. Transfers, deposits and withdrawals show up here.</p>
+      }
+      <ul class="feed">
+        @for (item of items; track item.id) {
+          <li>
+            <button type="button" [class.unread]="!item.readAt" (click)="open(item)">
+              <span class="title">{{ item.title }}</span>
+              <span class="time">{{ item.createdAt | date: 'medium' }}</span>
+              <span class="body">{{ item.body }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (nextCursor) {
+        <button class="btn-secondary more" type="button" (click)="load()" [disabled]="loading">
+          {{ loading ? 'Loading…' : 'Load more' }}
+        </button>
+      }
+    </section>
+  </main>
+</div>
