@@ -22,7 +22,7 @@ Built in this order (each step is one version):
 | M1 | 0.2 | Sign-in rebuilt, v1 security bugs fixed |
 | M2 | 0.3 | Wallets, ledger, P2P transfers |
 | M3 | 0.4 | Deposits and withdrawals through a simulated bank |
-| M4 | not released | Notification backend done; its screen, reconciliation and admin screens not started |
+| M4 | 0.5 | Notifications, daily reconciliation, back office, account closure |
 
 ## 2. Reading paths
 
@@ -42,7 +42,7 @@ the note's interview questions **with the file closed**.
 | 1 | Login, 2FA, sessions | [learn/M1.md](learn/M1.md) | `LoginService`, `SessionService` |
 | 2 | Ledger and transfers | [learn/M2.md](learn/M2.md) | `TransferService`, `Ledger`, `V1__core_schema.sql` |
 | 3 | Bank, webhooks, withdrawals | [learn/M3.md](learn/M3.md) | `WithdrawalService`, `PayoutDispatcher` |
-| 4 | Notifications | [design/M4.md](design/M4.md) slice 1 (no learning note yet) | `EventsListener`, `EmailJobs` |
+| 4 | Notifications, reconciliation, staff, closure | [learn/M4.md](learn/M4.md) | `EventsListener`, `ReconciliationService`, `BackOffice`, `ClosureService` |
 | 5 | Foundations | [learn/M0.md](learn/M0.md) | `libs/common-money` |
 
 Start with row 2 if you only have time for one: it is the heart of the project.
@@ -70,14 +70,9 @@ When two disagree: **code and tests > `architecture.md` > learning note > design
 
 | Where | It says | Actually |
 |---|---|---|
-| `services/identity-service/README.md`, `web/README.md` | Expense tracker on MongoDB | Left over from v1. **Skip both** |
-| `../README.md` introduction | A daily job reconciles the ledger | Not built yet |
 | `../README.md` diagram, `../PLAN.md` | Nginx does TLS and rate limiting | Not yet (planned for M5) |
 | `../PLAN.md` | Spring Data JPA | Plain SQL with `JdbcClient` (ADR-007) |
-| `../PLAN.md` | Minimum withdrawal 50,000 ₫ | 10,000 ₫ in the code |
-| `../PLAN.md` | Withdraw to a saved beneficiary | The account number is typed each time |
 | `learn/M0.md` to `learn/M3.md`, first lines | `feature/*` and `release/*` branches | Deleted after merging; use the tags |
-| `../PLAN.md` | Step-up 2FA for large transfers and all withdrawals | Only withdrawals from 10,000,000 ₫ |
 | `../PLAN.md`, ADR-001 | Shared `common-events` and similar libraries | Only `common-money` exists |
 | `workflow.md`, `test-plan.md`, `../CLAUDE.md` | `JAVA_HOME="$HOME/.jdks/temurin-25"` | That folder is missing on your Mac. Use `export JAVA_HOME=$(/usr/libexec/java_home -v 25)` |
 
