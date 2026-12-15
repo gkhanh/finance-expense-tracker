@@ -152,6 +152,19 @@ export class AuthService {
     return this.tokens.getToken() !== null;
   }
 
+  isAdmin(): boolean {
+    return this.user()?.role === 'ADMIN';
+  }
+
+  isStaff(): boolean {
+    return this.isAdmin() || this.user()?.role === 'FINANCE';
+  }
+
+  /** The first page after signing in. */
+  homePage(): string {
+    return this.isStaff() ? '/admin/operations' : '/dashboard';
+  }
+
   private startSession(session: SessionResponse): void {
     this.tokens.saveToken(session.accessToken);
     this.user.set(session.user);

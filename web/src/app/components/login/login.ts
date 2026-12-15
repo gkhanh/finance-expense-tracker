@@ -96,7 +96,7 @@ export class LoginComponent implements OnInit {
     this.loading = true;
     this.errorMessage = null;
     this.auth.verify(this.challenge.challengeId, this.method, this.code).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => this.router.navigate([this.auth.homePage()]),
       error: (error) => {
         if (apiErrorCode(error) === 'invalid_challenge') {
           this.restart('This sign-in attempt expired or used all its attempts. Please sign in again.');
