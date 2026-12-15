@@ -7,7 +7,7 @@ What comes next: [PLAN.md](../PLAN.md). How money moves: [02-money-flow.md](02-m
 
 ```mermaid
 flowchart LR
-  customer[Customer, browser] -->|HTTPS| edge[Nginx edge]
+  customer[Customer, browser] -->|HTTPS| edge[Caddy, production only,<br/>then Nginx]
   edge --> system[Finance Tracker services]
   system -->|payouts, statements| bank[Partner bank<br/>bank-simulator]
   bank -->|signed webhooks| system
@@ -55,7 +55,10 @@ another service's database). Schema changes are Flyway migrations, never edited 
 | Wallets, ledger, transfers, reconciliation, staff actions | `core` | banking-core only (ledger and staff log append-only) |
 | Email addresses (copy), feed, emails | `notification` | notification-service only |
 | Rate-limit counters | Redis | identity-service |
-| Avatars | Docker volume (S3 in M5) | identity-service |
+| Avatars | Docker volume, or S3 if `AVATAR_S3_BUCKET` is set | identity-service |
+
+The tables of `core` belong to `core_owner`, which only runs migrations. The application connects as
+`core_app` and cannot change ledger entries or the schema ([ADR-019](adr/019-separate-owner-for-the-ledger-tables.md)).
 
 ## 5. Key flows
 
@@ -103,16 +106,18 @@ also freezes customers and reads the logs. Staff have no wallet. Roles are set o
 |---|---|---|
 | Load | 2,000 concurrent users, ~1,000 reads/s, ~100 transfers/s | Stateless services, keyset pagination, indexes, Kafka partitions (measured in M6) |
 | Correctness | No double spend, no lost event, balances reconcile | DB constraints and triggers, row locks, idempotency keys, outbox, idempotent consumers |
-| Security | OWASP basics, no account takeover | Mandatory 2FA, RS256 + JWKS, rotating refresh tokens, rate limits, CSP, no secrets in git |
-| Observability | Find any request's logs | Correlation id per request (metrics and tracing in M5) |
+| Security | OWASP basics, no account takeover | Mandatory 2FA, RS256 + JWKS, rotating refresh tokens, rate limits per account (Redis) and per address (Nginx), CSP, no secrets in git |
+| Observability | Find any request's logs; hear about problems first | One id from the request to the consumers' logs; Prometheus metrics, eight alerts by email, Grafana |
+| Deployment | Go back without thinking | Images per commit, health gate, automatic rollback ([ADR-017](adr/017-one-server-deployed-through-ssm.md)) |
+| Recovery | Lose at most 24 h, restore in minutes | Nightly dumps, monthly drill ([ADR-018](adr/018-nightly-dumps-and-a-restore-drill.md)) |
 
 ## 7. Known limits and next steps
 
 - One Postgres and one Kafka broker: no high availability yet (RDS Multi-AZ in the M6 test).
 - The bank is a simulator; a real bank needs its own API format, contract on idempotency keys,
-  and webhook secret rotation (two secrets accepted during a rotation, M5).
+  although rotating its webhook secret already works ([runbook](runbooks/rotate-secrets.md)).
 - Differences are shown, not fixed: booking lost money still needs a developer and a new entry.
 - Step-up is per transfer or withdrawal; many smaller ones are stopped only by the daily limit.
-- The app role owns its tables, so it could drop the ledger triggers; a separate migration
-  role is planned for M5.
+- banking-core runs its own migrations, so its process holds the password of the table owner.
+- The deployment to AWS is written and rehearsed locally, but has not run in a real account.
 - The outbox relay polls every 0.5 s; change-data-capture would remove the delay (ADR-004).

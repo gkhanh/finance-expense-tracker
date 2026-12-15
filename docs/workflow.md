@@ -48,7 +48,7 @@ build with `--rerun-tasks --no-build-cache`, merge to `main`, tag `v0.Y.0`, merg
 M0 to M3 (0.1 to 0.4) still used release branches. Those and the merged feature branches were
 deleted on 2026-12-15; the tags and merge commits keep their history.
 
-Deployment to EC2 is described in `docs/runbooks/` from M5.
+Deployment, restore, alerts and secrets: [runbooks](runbooks/README.md).
 
 ## Troubleshooting
 
@@ -58,4 +58,7 @@ Deployment to EC2 is described in `docs/runbooks/` from M5.
 | `git mv` of a package folder fails with "Permission denied" (Windows) | The editor's Java server holds the folder open; move files one by one or close the editor |
 | A Gradle test task finishes in seconds with `FROM-CACHE` | Results came from the build cache; use `--rerun-tasks --no-build-cache` to really run them |
 | Compose fails with "set X in deploy/.env" | Run `deploy/scripts/generate-dev-secrets.sh` |
+| banking-core started from the IDE: "permission denied" or "must be owner" in a migration | Its tables belong to `core_owner`. Set `SPRING_FLYWAY_USER=core_owner` and `SPRING_FLYWAY_PASSWORD` (`CORE_DB_OWNER_PASSWORD` in `deploy/.env`) |
+| 429 with code `rate_limited` | Nginx: more than 20 requests a second (5 for sign-in) from your address. `EDGE_API_RATE`, `EDGE_SIGNIN_RATE` |
+| "Too many attempts" while testing registration | 10 per hour and address. The smoke test clears the `rl:*` keys in Redis |
 | `banking-core` returns 401 for every token | identity-service is down, so its JWKS cannot be fetched; check `IDENTITY_JWKS_URI` |

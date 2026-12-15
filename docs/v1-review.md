@@ -359,8 +359,9 @@ sound; the enforcement was missing.
 | An emailed code works even if an authenticator app is set up | Whoever controls the mailbox can reset the password and pass 2FA | `LoginService.verify` |
 | Rate limits stop working if Redis is down (chosen on purpose) | Password guessing is unlimited during that time | `RateLimiter` |
 | Registration says when a username or email is taken | Reveals who has an account | `RegistrationService` |
-| The app's database user owns the ledger tables | The app could remove the append-only protection | M5 |
-| No HTTPS, not deployed, speed not measured | Runs locally only | M5, M6 |
+| Never deployed to a real AWS account | HTTPS, rollback and backups were only rehearsed on a laptop | `docs/runbooks/deploy.md` |
+
+Closed since 0.5 (M5): the application no longer owns the ledger tables.
 
 Closed in 0.5: step-up for large transfers, reconciliation, admin and notification screens,
 account closure.
