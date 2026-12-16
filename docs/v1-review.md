@@ -1,6 +1,6 @@
 # v1 compared with today: every change, and why
 
-**Old:** tag `v1-expense-tracker` (17 Dec 2025). **New:** `dev` on 15 Dec 2026.
+**Old:** tag `v1-expense-tracker` (17 Dec 2025). **New:** `dev` on 16 Dec 2026.
 
 | If you want | Read |
 |---|---|
@@ -17,17 +17,18 @@ old file: `git show v1-expense-tracker:<path>`.
 
 ## 1. The summary
 
-**The product changed.** v1 was a notebook: you typed in what you earned and spent. Now it is a
-wallet: the app holds a balance and moves money between people and a (simulated) bank. A wrong
-number in a notebook is annoying; in a wallet it is lost money. Most other changes follow from that.
+**The notebook is still the core, and a wallet was added.** In v1 you typed in what you earned and
+spent. You still do, with the same screens. New is a wallet that moves (demo) money between people and
+a simulated bank. A wrong number in a notebook is annoying; in a wallet it is lost money. Most other
+changes follow from that. The first version of the rebuild had dropped the notebook; M7 brought it back.
 
 | Area | v1 | Now | Main reason |
 |---|---|---|---|
-| Product | Track expenses and income | Deposit, send, withdraw | New goal |
+| Product | Track expenses and income | The same, plus a wallet: deposit, send, withdraw | Expansion |
 | Backend | 1 Spring Boot app | 4 services | Keep money, logins and emails from affecting each other |
 | Database | MongoDB, no password | PostgreSQL, one database per service | Transactions and rules the database enforces |
 | Money | `double`, shown in USD | Whole đồng in a `long` | Exact sums |
-| Balance | Recalculated from all records | Double-entry ledger + stored balance | Fast and explainable |
+| Balance | All records loaded and added up in Java | Tracker: added up by the database. Wallet: double-entry ledger + stored balance | Fast and explainable |
 | Sign-in | Two steps that were not linked | Two steps linked by a challenge | Closes an account takeover |
 | Session | One 24-hour token | 15-minute token + refresh cookie | A stolen token dies quickly |
 | Errors | Almost always 500 | Correct status + stable `code` | The app can react; nothing leaks |
@@ -88,11 +89,11 @@ Why Alice's side is `+`: a wallet is money the bank **owes** the customer. Detai
 | v1 screen | Now |
 |---|---|
 | Login, register, forgot password | Kept, rewritten for the new sign-in. Signed-in users are redirected away |
-| Dashboard: net balance, monthly totals, trend and category charts | Dashboard: wallet balance, recent activity, demo top-up |
-| Expenses (list, add, edit) | **Removed** |
-| Revenues (list, add, edit) | **Removed** |
+| Dashboard: net balance, monthly totals, trend and category charts | Kept, in đồng; the trend also shows the amounts |
+| Expenses (list, add, edit) | Kept |
+| Revenues (list, add, edit) | Kept |
 | Settings: avatar, delete account | Avatar kept. "Delete account" became **Close account**: only with an empty wallet |
-| – | **New:** Send money, Add money, Withdraw, History, Notifications |
+| – | **New:** Wallet, Send money, Add money, Withdraw, History, Notifications |
 | – | **New, for staff only:** Operations, Customers, Activity |
 
 ### 3.2 API endpoints
@@ -121,8 +122,8 @@ Why Alice's side is `+`: a wallet is money the bank **owes** the customer. Detai
 
 | v1 | Now |
 |---|---|
-| 5 endpoints under `/api/expenses`, 5 under `/api/revenues` | Removed |
-| `GET /api/reports/summary`, `/trend`, `/breakdown` | Removed |
+| 5 endpoints under `/api/expenses`, 5 under `/api/revenues` | Same paths. Lists come in pages; adding needs an `Idempotency-Key`; the date filter, which no screen used, is gone |
+| `GET /api/reports/summary`, `/trend`, `/breakdown` | Same paths; `/trend` has amounts as well as percent |
 | `GET /welcome` | Removed |
 | – | `GET /api/accounts/me`, `GET /api/transactions`, `GET /api/transactions/{id}` |
 | – | `POST /api/transfers`, `GET /api/transfers/{id}`, `GET /api/customers/lookup` |
@@ -138,7 +139,7 @@ Why Alice's side is `+`: a wallet is money the bank **owes** the customer. Detai
 |---|---|
 | `users` | `users` + `oauth_identities` (Google links kept separately) |
 | `two_factor_setup_tokens`, `password_reset_tokens` | One table, `auth_challenges` |
-| `expenses`, `revenues` | Removed. Money lives in `accounts`, `journal_entries`, `postings` |
+| `expenses`, `revenues` | Tables of the same name. Wallet money lives in `accounts`, `journal_entries`, `postings` |
 | – | `refresh_tokens`, `audit_log`, `retired_usernames` |
 | – | `customers`, `transfers`, `virtual_accounts`, `deposits`, `withdrawals` |
 | – | Reliability: `outbox`, `processed_events`, `idempotency_keys`, `bank_webhooks`, `shedlock` |
@@ -355,8 +356,8 @@ sound; the enforcement was missing.
 - **More to understand:** about 11,000 lines of main Java and 7,000 of tests, against 2,000 in v1.
 - **Small delays:** just after sign-up the wallet may not exist yet (`account_not_ready`).
 - **Duplicated code:** outbox, error handling and correlation ids are copied between services.
-- **Lost features:** expenses, revenues, reports, charts. Those bugs were
-  deleted together with the features, not fixed.
+- **The core was lost for three days:** the plan for the rebuild replaced the tracker instead of adding to
+  it. It is back, and its v1 bugs (`double`, overwriting by id) have tests now.
 
 ## 7. What is still missing
 
@@ -391,15 +392,15 @@ sound; the enforcement was missing.
 | `auth/service/UserDetailsServiceImpl` | Removed; roles come from the token |
 | `config/SecurityConfig`, `GlobalExceptionHandler` | Rewritten, one per service |
 | `config/CorsConfig`, `MongoConfig`, `WebConfig` | Removed |
-| `expense/*`, `revenue/*`, `report/*` | Removed |
+| `expense/*`, `revenue/*`, `report/*` | Modules `expense`, `revenue`, `report` in banking-core, rewritten |
 
 **Web** (`finance_tracker_client/src/app/` is now `web/src/app/`)
 
 | v1 | Now |
 |---|---|
 | `login`, `register`, `forgot-password`, `dashboard`, `settings`, `shared/sidebar` | Rewritten; most styles kept |
-| `expense/*`, `revenue/*` | Removed |
-| `services/data` | Replaced by `services/banking.service` |
+| `expense/*`, `revenue/*` | Same folders, rewritten; same look |
+| `services/data` | `services/data`; the wallet is in `services/banking.service` |
 | `services/auth`, `token`, `user.service`, interceptor, guard, `config` | Rewritten |
 
 **Everything else**

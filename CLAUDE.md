@@ -1,7 +1,10 @@
 # Finance Tracker (repo `finance-expense-tracker`)
 
-A personal banking app in the style of PayPal or Revolut: VND wallets, P2P transfers,
-deposits and withdrawals through a partner bank, a double-entry ledger, daily reconciliation.
+**The core is a finance tracker:** users write down what they spend (expenses) and earn (revenues),
+and see totals, trends and categories. It comes first in the menu, the docs and every decision.
+The expansion is a wallet in the style of PayPal or Revolut: P2P transfers, deposits and withdrawals
+through a partner bank, a double-entry ledger, daily reconciliation. Never replace or hide the
+core in favour of the expansion; ask the owner before removing any feature.
 Built to learn Java, system design and fintech engineering, and to explain in interviews.
 
 Type: microservices monorepo (modular-monolith core) · Stack: Java 25, Spring Boot 4, Gradle,
@@ -39,13 +42,15 @@ cd web && npm ci && npx ng test --watch=false     # web tests
 
 ## Domain rules (must hold)
 
+- Expenses and revenues are the user's own notes: editable, deletable, deleted with the account, never
+  in the ledger or the wallet (ADR-021). The ledger rules below are about the wallet.
 - Money is `long` minor units + a currency code (DB `BIGINT` + `CHAR(3)`, VND only). Never
   `double`, `float` or `BigDecimal`. Money arithmetic only through `libs/common-money` `Money`.
 - The ledger is append-only (DB triggers block UPDATE/DELETE/TRUNCATE); corrections are
   reversing entries; the postings of every journal entry sum to 0 (checked at commit).
 - Customer balances never go negative (`CHECK (balance >= 0)`). Transfers lock wallet rows
   with `SELECT ... FOR UPDATE` in ascending id order.
-- Every write API takes an `Idempotency-Key`, stored in the same transaction as its effect;
+- Every write API that adds something or moves money takes an `Idempotency-Key`, stored in the same transaction as its effect;
   same key with a different body → 422.
 - Every Kafka producer uses the transactional outbox. Every consumer is idempotent
   (`processed_events` in the same transaction as the effect), with retry, backoff and a DLQ.
@@ -56,12 +61,12 @@ cd web && npm ci && npx ng test --watch=false     # web tests
 ## Conventions
 
 - Java package `com.financetracker.<service>`; banking-core modules are Spring Modulith
-  packages (`ledger`, `customer`, `transfer`, ...), each owning its tables, no cross-module SQL.
+  packages (`expense`, `revenue`, `report`, `ledger`, `transfer`, ...), each owning its tables, no cross-module SQL.
 - Plain SQL with `JdbcClient` (ADR-007); all times from the injected `Clock`.
 - Errors are RFC 9457 ProblemDetail with a stable `code`.
 - Every feature ships with tests: unit for logic, Testcontainers for DB/Kafka flows,
   including duplicate, out-of-order, concurrency and failure cases.
-- Commit scopes: `identity`, `core`, `ledger`, `customer`, `transfer`, `deposit`,
+- Commit scopes: `identity`, `core`, `expense`, `revenue`, `report`, `ledger`, `customer`, `transfer`, `deposit`,
   `withdrawal`, `recon`, `admin`, `notification`, `bank-sim`, `common-money`, `web`,
   `deploy`, `infra`, `e2e`, `ci`, `deps`, `docs`.
 
