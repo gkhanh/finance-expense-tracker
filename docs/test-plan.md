@@ -10,6 +10,7 @@
 | Web unit | Services, interceptor, components | Angular `ng test` (Vitest) | yes | no |
 | End to end | The whole Compose stack through Nginx | `deploy/scripts/smoke-test.py` | yes (`stack` job) | yes |
 | Load | Throughput and latency targets, ledger correct afterwards | k6, `deploy/scripts/load-test.sh` | no, on demand | yes |
+| Attack | Customers can keep working during floods, guessing and swarms, on 1 GB of memory | k6, `deploy/scripts/small-server.sh` | no, on demand | yes |
 
 ## What must be tested
 
