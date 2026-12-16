@@ -11,9 +11,15 @@ Becomes 1.0.0 together with M5, when both have run on AWS.
 - Overlay for several machines (`docker-compose.scale.yml`) and a Terraform stack with load balancer,
   Auto Scaling and RDS for one afternoon (never applied yet).
 - Learning guide, interview pack, scaling notes; `deploy/scripts/chaos.sh` for the failure drills.
+- Settings for a server with 1 GB of memory (`docker-compose.small.yml`).
+- Attack test on a pretend 1 GB server (`deploy/scripts/small-server.sh`).
+- Nginx caps the requests in progress per service (503 `server_busy`) and limits each session to 5
+  requests a second (ADR-020).
 
 ### Fixed
 - 502 from about 470 requests a second: Nginx now reuses its connections to the services.
+- Many addresses together could crash banking-core by filling its memory, although each one stayed
+  under the limit per address.
 - Emails were limited to 25 a second by the sending job; now limited by the mail server.
 - The first `docker compose up --build` on a new machine could fail: the service images now take turns
   on the shared Gradle cache.
