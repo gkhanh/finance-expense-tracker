@@ -113,8 +113,30 @@ check("JWKS public through the edge", status == 200 and '"kty":"RSA"' in body.re
 status, _, body = call("GET", "/api/accounts/me")
 check("banking API needs a token", status == 401)
 
-# ---------------- M2: wallets, top-up, P2P transfer ----------------
+# ---------------- M7: expenses, revenues, reports ----------------
 alice_token = session["accessToken"]
+today = datetime.date.today().isoformat()
+salary = {"amount": 20_000_000, "source": "Salary", "date": today}
+lunch = {"amount": 45_000, "category": "Food", "description": "Lunch", "date": today}
+status, _, body = call("POST", "/api/revenues", salary, token=alice_token, headers={"Idempotency-Key": str(uuid.uuid4())})
+check("a salary is written down", status == 201, body)
+lunch_key = {"Idempotency-Key": str(uuid.uuid4())}
+status, _, body = call("POST", "/api/expenses", lunch, token=alice_token, headers=lunch_key)
+check("an expense is written down", status == 201, body)
+lunch_id = json.loads(body)["id"]
+call("POST", "/api/expenses", lunch, token=alice_token, headers=lunch_key)
+_, _, body = call("GET", "/api/expenses", token=alice_token)
+check("a double click adds it once", len(json.loads(body)["items"]) == 1, body)
+status, _, body = call("PUT", "/api/expenses/" + lunch_id, {**lunch, "amount": 50_000}, token=alice_token)
+check("an expense can be corrected", status == 200, body)
+_, _, body = call("GET", "/api/reports/summary", token=alice_token)
+check("the net balance adds up", json.loads(body)["netBalance"] == 19_950_000, body)
+_, _, body = call("GET", "/api/reports/breakdown", token=alice_token)
+check("the breakdown knows the category", json.loads(body) == [{"category": "Food", "amount": 50_000}], body)
+status, _, _ = call("DELETE", "/api/expenses/" + lunch_id, token=alice_token)
+check("an expense can be deleted", status == 204)
+
+# ---------------- M2: wallets, top-up, P2P transfer ----------------
 
 
 def new_signed_in_user():
