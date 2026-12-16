@@ -51,6 +51,9 @@ deploy/scripts/generate-dev-secrets.sh                 # creates deploy/.env and
 docker compose -f deploy/docker-compose.yml --profile app up -d --build --wait
 python3 deploy/scripts/smoke-test.py                   # end-to-end check through Nginx
 ```
+On a computer or server with little memory, add `-f deploy/docker-compose.small.yml` after the first
+file: about 1 GB instead of 1.8 GB ([how](docs/learn/small-server.md)).
+
 Without `--profile app`, Compose starts only the infrastructure (for running services from
 the IDE). Google sign-in and real email need `GOOGLE_CLIENT_ID` and `MAIL_*` in `deploy/.env`;
 without them, the Google button is hidden and emails land in Mailpit. Locally
@@ -94,7 +97,8 @@ docs/        problem, money flow, ADRs, designs, learning notes per milestone
 - Per milestone: what was built, why, failure scenarios, interview Q&A, rebuild steps:
   [M0](docs/learn/M0.md) · [M1](docs/learn/M1.md) · [M2](docs/learn/M2.md) · [M3](docs/learn/M3.md) ·
   [M4](docs/learn/M4.md) · [M5](docs/learn/M5.md) ·
-  [M6](docs/learn/M6.md) and [scaling](docs/learn/scaling.md)
+  [M6](docs/learn/M6.md) and [scaling](docs/learn/scaling.md) ·
+  [1 GB server and attack test](docs/learn/small-server.md)
 - [Runbooks](docs/runbooks/README.md): deploy, restore, alerts, secrets
 - The commit history tells the same story: `git log --reverse --first-parent dev` lists one
   merge per feature, and each commit message explains why the change was made.

@@ -49,7 +49,8 @@ the note's interview questions **with the file closed**.
 | 3 | Bank, webhooks, withdrawals | [learn/M3.md](learn/M3.md) | `WithdrawalService`, `PayoutDispatcher` |
 | 4 | Notifications, reconciliation, staff, closure | [learn/M4.md](learn/M4.md) | `EventsListener`, `ReconciliationService`, `BackOffice`, `ClosureService` |
 | 5 | Running it: alerts, deployment, backups | [learn/M5.md](learn/M5.md) | `deploy.sh`, `restore-drill.sh`, `alerts.yml`, `V6__application_role.sql` |
-| 6 | Foundations | [learn/M0.md](learn/M0.md) | `libs/common-money` |
+| 6 | 1 GB server, attack test | [learn/small-server.md](learn/small-server.md) | `default.conf`, `attack.js` |
+| 7 | Foundations | [learn/M0.md](learn/M0.md) | `libs/common-money` |
 
 Start with row 2 if you only have time for one: it is the heart of the project.
 

@@ -106,7 +106,7 @@ also freezes customers and reads the logs. Staff have no wallet. Roles are set o
 |---|---|---|
 | Load | 2,000 concurrent users, ~1,000 reads/s, ~100 transfers/s | Stateless services, keyset pagination, indexes, Kafka partitions. Measured on one computer: 0 errors at the goal, about 2,000 transfers/s at most ([scaling](learn/scaling.md)) |
 | Correctness | No double spend, no lost event, balances reconcile | DB constraints and triggers, row locks, idempotency keys, outbox, idempotent consumers |
-| Security | OWASP basics, no account takeover | Mandatory 2FA, RS256 + JWKS, rotating refresh tokens, rate limits per account (Redis) and per address (Nginx), CSP, no secrets in git |
+| Security | OWASP basics, no account takeover | Mandatory 2FA, RS256 + JWKS, rotating refresh tokens, rate limits per account (Redis), per address and per session (Nginx), a cap on requests in progress ([ADR-020](adr/020-refuse-work-at-the-edge-when-busy.md)), CSP, no secrets in git |
 | Observability | Find any request's logs; hear about problems first | One id from the request to the consumers' logs; Prometheus metrics, eight alerts by email, Grafana |
 | Deployment | Go back without thinking | Images per commit, health gate, automatic rollback ([ADR-017](adr/017-one-server-deployed-through-ssm.md)) |
 | Recovery | Lose at most 24 h, restore in minutes | Nightly dumps, monthly drill ([ADR-018](adr/018-nightly-dumps-and-a-restore-drill.md)) |

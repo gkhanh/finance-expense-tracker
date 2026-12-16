@@ -1,0 +1,49 @@
+# Overlay for a demo server with 1 GB of memory. Same services, same rules, smaller reserves.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.small.yml --profile app up -d
+#
+# What is given up: peak throughput and fast starts. What stays: every check on money, sign-in and
+# load. The monitoring profile does not fit. Measured in docs/learn/small-server.md.
+x-small-java: &small-java
+  # SerialGC: one collector thread instead of several, with the least bookkeeping.
+  # TieredStopAtLevel=1: only the quick compiler. Less memory for compiled code, slower at the peak.
+  # CompactObjectHeaders: 8 bytes per object instead of 12.
+  # Max/MinHeapFreeRatio: give memory back after a busy moment.
+  JAVA_TOOL_OPTIONS: >-
+    -Xms24m -Xmx96m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m
+    -XX:+UseCompactObjectHeaders -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25
+    -XX:+ExitOnOutOfMemoryError
+  # glibc keeps one memory pool per core otherwise.
+  MALLOC_ARENA_MAX: "2"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+
+services:
+  postgres:
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40", "-c", "work_mem=2MB",
+              "-c", "maintenance_work_mem=16MB", "-c", "max_wal_size=256MB", "-c", "jit=off"]
+  kafka:
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms64m -Xmx128m"
+      KAFKA_JVM_PERFORMANCE_OPTS: "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m"
+      MALLOC_ARENA_MAX: "2"
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 6
+      KAFKA_LOG_CLEANER_DEDUPE_BUFFER_SIZE: 4194304
+      KAFKA_NUM_NETWORK_THREADS: 1
+      KAFKA_NUM_IO_THREADS: 2
+      KAFKA_BACKGROUND_THREADS: 2
+    # The normal check starts a second Java program every 10 seconds only to ask "are you there?".
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9092"]
+  identity-service:
+    environment:
+      <<: *small-java
+  banking-core:
+    environment:
+      <<: *small-java
+  bank-simulator:
+    environment:
+      <<: *small-java
+  notification-service:
+    environment:
+      <<: *small-java
