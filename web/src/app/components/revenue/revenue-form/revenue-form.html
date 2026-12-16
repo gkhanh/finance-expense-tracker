@@ -1,0 +1,36 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>{{ isEditMode ? 'Edit Revenue' : 'Add Revenue' }}</h1>
+        <p>Write down what you earned.</p>
+      </div>
+      <a class="btn-secondary" routerLink="/revenues">Cancel</a>
+    </header>
+
+    <section class="card form-card">
+      @if (error) {
+        <div class="alert error" role="alert">{{ error }}</div>
+      }
+      <form (ngSubmit)="save()">
+        <div class="form-group">
+          <label for="source">Source</label>
+          <input id="source" name="source" [(ngModel)]="source" (ngModelChange)="changed()" maxlength="50" placeholder="e.g. Salary, Freelance" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amount">Amount (₫)</label>
+            <input id="amount" name="amount" type="number" [(ngModel)]="amount" (ngModelChange)="changed()" min="1" step="1" required />
+          </div>
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" [(ngModel)]="date" (ngModelChange)="changed()" required />
+          </div>
+        </div>
+        <button class="btn-primary" type="submit" [disabled]="busy">{{ busy ? 'Please wait…' : 'Save Revenue' }}</button>
+      </form>
+    </section>
+  </main>
+</div>

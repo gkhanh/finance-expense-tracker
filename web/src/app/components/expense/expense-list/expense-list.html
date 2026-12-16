@@ -1,0 +1,56 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Expenses</h1>
+        <p>What you bought and paid.</p>
+      </div>
+      <a class="btn-primary" routerLink="/expenses/add">+ Add Expense</a>
+    </header>
+
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+
+    <section class="card">
+      @if (expenses.length > 0) {
+        <table class="pro-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th class="text-right">Amount</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (expense of expenses; track expense.id) {
+              <tr>
+                <td>{{ expense.date | date: 'mediumDate' }}</td>
+                <td>{{ expense.description }}</td>
+                <td><span class="badge on">{{ expense.category }}</span></td>
+                <td class="text-right">{{ formatVnd(expense.amount) }}</td>
+                <td class="text-right">
+                  <a class="btn-icon edit" [routerLink]="['/expenses/edit', expense.id]" [attr.aria-label]="'Edit ' + expense.description">✎</a>
+                  <button class="btn-icon delete" type="button" (click)="deleteExpense(expense)" [attr.aria-label]="'Delete ' + expense.description">🗑</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else if (loading) {
+        <p class="empty">Loading…</p>
+      } @else if (!error) {
+        <p class="empty">No expenses yet. Add one to get started!</p>
+      }
+      @if (hasMore) {
+        <button class="btn-secondary more" type="button" (click)="load()" [disabled]="loading">
+          {{ loading ? 'Loading…' : 'Load more' }}
+        </button>
+      }
+    </section>
+  </main>
+</div>

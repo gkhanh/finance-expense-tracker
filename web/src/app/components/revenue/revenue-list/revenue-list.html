@@ -1,0 +1,54 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>Revenues</h1>
+        <p>What you earned, such as your salary.</p>
+      </div>
+      <a class="btn-primary" routerLink="/revenues/add">+ Add Revenue</a>
+    </header>
+
+    @if (error) {
+      <div class="alert error" role="alert">{{ error }}</div>
+    }
+
+    <section class="card">
+      @if (revenues.length > 0) {
+        <table class="pro-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Source</th>
+              <th class="text-right">Amount</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (revenue of revenues; track revenue.id) {
+              <tr>
+                <td>{{ revenue.date | date: 'mediumDate' }}</td>
+                <td>{{ revenue.source }}</td>
+                <td class="text-right">{{ formatVnd(revenue.amount) }}</td>
+                <td class="text-right">
+                  <a class="btn-icon edit" [routerLink]="['/revenues/edit', revenue.id]" [attr.aria-label]="'Edit ' + revenue.source">✎</a>
+                  <button class="btn-icon delete" type="button" (click)="deleteRevenue(revenue)" [attr.aria-label]="'Delete ' + revenue.source">🗑</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else if (loading) {
+        <p class="empty">Loading…</p>
+      } @else if (!error) {
+        <p class="empty">No revenues yet. Add one to get started!</p>
+      }
+      @if (hasMore) {
+        <button class="btn-secondary more" type="button" (click)="load()" [disabled]="loading">
+          {{ loading ? 'Loading…' : 'Load more' }}
+        </button>
+      }
+    </section>
+  </main>
+</div>

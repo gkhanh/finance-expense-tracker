@@ -20,10 +20,15 @@ import { NotificationService } from '../../services/notification.service';
           }
         } @else {
           <li routerLink="/dashboard" routerLinkActive="active">Overview</li>
+          <li routerLink="/expenses" routerLinkActive="active">Expenses</li>
+          <li routerLink="/revenues" routerLinkActive="active">Revenues</li>
+          <li class="group">Wallet</li>
+          <li routerLink="/wallet" routerLinkActive="active">Balance</li>
           <li routerLink="/send" routerLinkActive="active">Send money</li>
           <li routerLink="/deposit" routerLinkActive="active">Add money</li>
           <li routerLink="/withdraw" routerLinkActive="active">Withdraw</li>
           <li routerLink="/history" routerLinkActive="active">History</li>
+          <li class="group">Account</li>
           <li routerLink="/notifications" routerLinkActive="active">
             Notifications
             @if (unread() > 0) {
@@ -58,21 +63,30 @@ import { NotificationService } from '../../services/notification.service';
       font-size: 1.6rem;
       font-weight: 800;
       color: white;
-      margin-bottom: 50px;
+      margin-bottom: 24px;
       letter-spacing: -0.5px;
     }
     .logo span { color: #3b82f6; }
-    ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; flex: 1; }
+    /* Scrolls on low screens, so that signing out is always reachable. */
+    ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; flex: 1; overflow-y: auto; }
     li {
-      padding: 14px 18px;
-      margin-bottom: 8px;
+      padding: 11px 18px;
+      margin-bottom: 4px;
       border-radius: 12px;
       color: #94a3b8;
       cursor: pointer;
       transition: all 0.2s ease;
       font-weight: 500;
     }
-    li:hover { background-color: rgba(255, 255, 255, 0.05); color: #e2e8f0; transform: translateX(4px); }
+    li.group {
+      padding: 14px 18px 4px;
+      color: #64748b;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: default;
+    }
+    li:not(.group):hover { background-color: rgba(255, 255, 255, 0.05); color: #e2e8f0; transform: translateX(4px); }
     li.active {
       background: linear-gradient(90deg, rgba(59, 130, 246, 0.2) 0%, rgba(59, 130, 246, 0.05) 100%);
       color: #60a5fa;

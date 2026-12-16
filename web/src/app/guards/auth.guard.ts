@@ -26,7 +26,7 @@ function signedIn(allowed: (auth: AuthService) => boolean): CanActivateFn {
 /** Pages for every signed-in user. */
 export const authGuard = signedIn(() => true);
 
-/** Banking pages. Staff have no wallet to show. */
+/** Tracking and wallet pages. Staff accounts have neither. */
 export const customerGuard = signedIn((auth) => !auth.isStaff());
 
 /** Back office pages. */

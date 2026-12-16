@@ -1,13 +1,13 @@
 import { Routes } from '@angular/router';
 import { DashboardComponent } from './components/dashboard/dashboard';
-import { DepositComponent } from './components/deposit/deposit';
-import { WithdrawComponent } from './components/withdraw/withdraw';
+import { ExpenseFormComponent } from './components/expense/expense-form/expense-form';
+import { ExpenseListComponent } from './components/expense/expense-list/expense-list';
 import { ForgotPasswordComponent } from './components/forgot-password/forgot-password';
-import { HistoryComponent } from './components/history/history';
 import { LoginComponent } from './components/login/login';
 import { NotificationsComponent } from './components/notifications/notifications';
 import { RegisterComponent } from './components/register/register';
-import { SendMoneyComponent } from './components/send-money/send-money';
+import { RevenueFormComponent } from './components/revenue/revenue-form/revenue-form';
+import { RevenueListComponent } from './components/revenue/revenue-list/revenue-list';
 import { SettingsComponent } from './components/settings/settings';
 import { adminGuard, authGuard, customerGuard, guestGuard, staffGuard } from './guards/auth.guard';
 
@@ -17,10 +17,39 @@ export const routes: Routes = [
   { path: 'forgot-password', component: ForgotPasswordComponent, canActivate: [guestGuard] },
 
   { path: 'dashboard', component: DashboardComponent, canActivate: [customerGuard] },
-  { path: 'send', component: SendMoneyComponent, canActivate: [customerGuard] },
-  { path: 'history', component: HistoryComponent, canActivate: [customerGuard] },
-  { path: 'deposit', component: DepositComponent, canActivate: [customerGuard] },
-  { path: 'withdraw', component: WithdrawComponent, canActivate: [customerGuard] },
+  { path: 'expenses', component: ExpenseListComponent, canActivate: [customerGuard] },
+  { path: 'expenses/add', component: ExpenseFormComponent, canActivate: [customerGuard] },
+  { path: 'expenses/edit/:id', component: ExpenseFormComponent, canActivate: [customerGuard] },
+  { path: 'revenues', component: RevenueListComponent, canActivate: [customerGuard] },
+  { path: 'revenues/add', component: RevenueFormComponent, canActivate: [customerGuard] },
+  { path: 'revenues/edit/:id', component: RevenueFormComponent, canActivate: [customerGuard] },
+
+  // The wallet is an extra: loaded on demand, like the staff pages.
+  {
+    path: 'wallet',
+    loadComponent: () => import('./components/wallet/wallet').then((m) => m.WalletComponent),
+    canActivate: [customerGuard],
+  },
+  {
+    path: 'send',
+    loadComponent: () => import('./components/send-money/send-money').then((m) => m.SendMoneyComponent),
+    canActivate: [customerGuard],
+  },
+  {
+    path: 'history',
+    loadComponent: () => import('./components/history/history').then((m) => m.HistoryComponent),
+    canActivate: [customerGuard],
+  },
+  {
+    path: 'deposit',
+    loadComponent: () => import('./components/deposit/deposit').then((m) => m.DepositComponent),
+    canActivate: [customerGuard],
+  },
+  {
+    path: 'withdraw',
+    loadComponent: () => import('./components/withdraw/withdraw').then((m) => m.WithdrawComponent),
+    canActivate: [customerGuard],
+  },
   { path: 'notifications', component: NotificationsComponent, canActivate: [customerGuard] },
   { path: 'settings', component: SettingsComponent, canActivate: [authGuard] },
 
