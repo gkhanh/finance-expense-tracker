@@ -6,7 +6,7 @@ import { sleep } from 'k6';
 
 const BASE = __ENV.BASE || 'http://web';
 const COUNT = Number(__ENV.USERS || 2000);
-const BATCH = 50;
+const BATCH = 8; // Nginx lets 8 password requests in at once
 const PASSWORD = 'Str0ng!Passw0rd';
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 

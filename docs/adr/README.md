@@ -26,3 +26,4 @@ rewritten.
 | [017](017-one-server-deployed-through-ssm.md) | One server with Docker Compose, deployed by commit through SSM | Accepted |
 | [018](018-nightly-dumps-and-a-restore-drill.md) | Nightly logical dumps, proven by a restore drill | Accepted |
 | [019](019-separate-owner-for-the-ledger-tables.md) | A separate owner for the ledger tables; the application may not change history | Accepted |
+| [020](020-refuse-work-at-the-edge-when-busy.md) | A cap on requests in progress and a limit per session, in Nginx | Accepted |
