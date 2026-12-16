@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -75,8 +76,16 @@ class IdentityEventsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void userClosedErasesTheNameAndKeepsTheWallet() {
+    void userClosedErasesTheNameAndTheirNotesAndKeepsTheWallet() {
         TestCustomer alice = newCustomer();
+        TestCustomer bob = newCustomer();
+        for (TestCustomer customer : List.of(alice, bob)) {
+            api.post("/api/expenses").bearer(customer.token()).header("Idempotency-Key", newKey()).json(Map.of(
+                    "amount", 1, "category", "Food", "description", "x", "date", "2026-12-01")).send();
+            api.post("/api/revenues").bearer(customer.token()).header("Idempotency-Key", newKey()).json(Map.of(
+                    "amount", 1, "source", "Salary", "date", "2026-12-01")).send();
+        }
+        assertThat(records(alice)).isEqualTo(2);
         String replacement = "closed_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
         publish(UUID.randomUUID(), "UserClosed", alice.id(), """
                 {"eventId":"%s","eventType":"UserClosed","payload":{"userId":"%s","username":"%s"}}
@@ -85,6 +94,14 @@ class IdentityEventsIntegrationTest extends IntegrationTestBase {
         await().atMost(WAIT).until(() -> jdbc.sql("SELECT username FROM customers WHERE user_id = :id")
                 .param("id", alice.id()).query(String.class).single().equals(replacement));
         assertThat(walletCount(alice.id())).isEqualTo(1);
+        assertThat(records(alice)).isZero();
+        assertThat(records(bob)).isEqualTo(2);
+    }
+
+    private long records(TestCustomer customer) {
+        return jdbc.sql("SELECT (SELECT COUNT(*) FROM expenses WHERE user_id = :id) "
+                        + "+ (SELECT COUNT(*) FROM revenues WHERE user_id = :id)")
+                .param("id", customer.id()).query(Long.class).single();
     }
 
     @Test
