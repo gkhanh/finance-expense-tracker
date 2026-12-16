@@ -1,10 +1,12 @@
 package com.financetracker.core.customer.internal;
 
+import com.financetracker.core.customer.CustomerClosed;
 import com.financetracker.core.shared.messaging.EventEnvelope;
 import com.financetracker.core.shared.messaging.ProcessedEvents;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,14 +32,17 @@ class IdentityEventsListener {
     private final CustomerRepository customers;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
+    private final ApplicationEventPublisher publisher;
 
     IdentityEventsListener(ProcessedEvents processedEvents, CustomerOnboarding onboarding,
-                           CustomerRepository customers, TransactionTemplate transactions, JsonMapper json) {
+                           CustomerRepository customers, TransactionTemplate transactions, JsonMapper json,
+                           ApplicationEventPublisher publisher) {
         this.processedEvents = processedEvents;
         this.onboarding = onboarding;
         this.customers = customers;
         this.transactions = transactions;
         this.json = json;
+        this.publisher = publisher;
     }
 
     @KafkaListener(topics = TOPIC, groupId = "${spring.kafka.consumer.group-id:banking-core}")
@@ -52,8 +57,11 @@ class IdentityEventsListener {
                 case "UserRegistered" -> onboarding.onboard(
                         event.uuid("userId"), event.text("username"), event.instant("registeredAt"));
                 // Last step of closing an account: forget the name. The wallet and its postings stay,
-                // under the user id only: financial records must be kept.
-                case "UserClosed" -> customers.rename(event.uuid("userId"), event.text("username"));
+                // under the user id only: financial records must be kept. Their own notes are not.
+                case "UserClosed" -> {
+                    customers.rename(event.uuid("userId"), event.text("username"));
+                    publisher.publishEvent(new CustomerClosed(event.uuid("userId")));
+                }
                 // Tolerant reader: events we do not need (yet) are recorded and ignored.
                 default -> log.debug("Ignoring {} {}", event.eventType(), event.eventId());
             }
