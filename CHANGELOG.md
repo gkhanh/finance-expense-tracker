@@ -3,6 +3,18 @@
 All notable changes per release. Format based on [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] – M7 expense tracking, the core of the app
+Part of 1.0.0.
+### Added
+- Expenses and revenues, and an overview with net balance, monthly totals, six-month trend and
+  categories: the core of v1, which the rebuild had left out. Amounts are exact, and only the owner can
+  reach a record (ADR-021).
+
+### Changed
+- The menu starts with Overview, Expenses and Revenues. The former dashboard is the Wallet page, in a section
+  with Send money, Add money, Withdraw and History.
+- Closing an account also deletes its expenses and revenues.
+
 ## [Unreleased] – M6 load test, scaling, interview pack
 Becomes 1.0.0 together with M5, when both have run on AWS.
 ### Added

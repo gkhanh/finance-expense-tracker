@@ -1,7 +1,12 @@
-# Finance Tracker: Personal Banking System, Build Plan
+# Finance Tracker: Build Plan
 
 ## 1. Goal
-A production-style personal banking backend in the style of PayPal or Revolut. Customers hold a
+**The core: a finance tracker.** Users write down what they spend and what they earn, and see
+their balance, trends and where the money goes. This is what the app has been since v1 and what comes
+first. The first rebuild (M0 to M6) left it out; M7 brought it back.
+
+**The expansion: a wallet** with a production-style backend in the style of PayPal or Revolut, to learn
+system design and fintech engineering. Customers hold a
 wallet in VND, deposit money by bank transfer to a personal virtual account number, send money
 to other customers instantly, and withdraw to their own bank account. Every money movement is
 recorded in a double-entry ledger. A daily job reconciles the ledger with the partner bank's
@@ -96,7 +101,7 @@ Split by **consistency boundary**, not by noun (ADR-001).
 ## 5. Data model (per service)
 - **identity**: `users`, `oauth_identities`, `totp_secrets`, `otp_challenges`, `refresh_tokens`,
   `audit_log`, `outbox`
-- **core**: `customers` (projection of identity events), `accounts(id, owner_id, type, currency,
+- **core**: `expenses`, `revenues`, `customers` (projection of identity events), `accounts(id, owner_id, type, currency,
   balance, version)`, `journal_entries(id, type, reference_id, created_at)`,
   `postings(entry_id, account_id, amount)` (invariant: the postings of an entry sum to 0),
   `transfers`, `deposits`, `beneficiaries`, `withdrawals`, `idempotency_keys`,
@@ -177,6 +182,11 @@ shown in the admin UI; a frozen account cannot send money; an account with money
 **M6 – Scale test and interview pack (v1.0).** k6 at 2,000 virtual users (p95 < 300 ms on writes)
 against a temporary Terraform stack (ALB, Auto Scaling group, RDS), tuning, `scaling.md`, and the
 interview pack in `docs/interview/`.
+
+**M7 – Expense tracking, the core (part of 1.0).** Expenses, revenues and reports return from v1 on the new foundation,
+with the same screens; the wallet becomes a section of its own.
+*Done when:* records can be added, changed and deleted only by their owner, a double click adds one, and the
+overview adds up to the đồng.
 
 ## 9. Definition of done (every milestone)
 - Unit + integration tests (Testcontainers) green locally and in CI.

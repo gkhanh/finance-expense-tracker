@@ -36,10 +36,14 @@ export JAVA_HOME="$HOME/.jdks/temurin-25"        # on a Mac: $(/usr/libexec/java
 deploy/scripts/generate-dev-secrets.sh           # passwords and keys, only for your machine
 docker compose -f deploy/docker-compose.yml --profile app up -d --build --wait
 ```
-App: http://localhost:8080 · emails the app sends: http://localhost:8025. Register two users, add money on the dashboard,
+App: http://localhost:8080 · emails the app sends: http://localhost:8025. Register two users, add money on the Wallet page,
 send some from one to the other. Now you know the product.
 
 ## 2. The system in plain words
+
+You write down what you spend and earn, and the overview shows your balance and where the money goes.
+That is the core, and the simple part ([learn/M7.md](learn/M7.md)). The rest of this guide is about the
+expansion, the wallet, because that is where the hard questions are.
 
 You have a wallet in đồng. You put money in with a bank transfer, send money to other users at once, and
 withdraw it to your bank account. Staff can look at problems and freeze an account.

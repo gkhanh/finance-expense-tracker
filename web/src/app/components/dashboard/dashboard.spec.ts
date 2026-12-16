@@ -6,9 +6,15 @@ import { SocialAuthService } from '@abacritt/angularx-social-login';
 import { SESSION } from '../../testing/fixtures';
 import { DashboardComponent } from './dashboard';
 
+const SUMMARY = { currency: 'VND', netBalance: 37_954_999, month: '2026-12', monthlyIncome: 25_000_000,
+  incomeTrend: 25, monthlyExpense: 3_045_001, expenseTrend: -23.87 };
+const FLAT = { income: 0, incomeTrend: 0, expense: 0, expenseTrend: 0 };
+
 describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
   let http: HttpTestingController;
+  const page = () => fixture.nativeElement as HTMLElement;
+  const text = () => (page().textContent ?? '').replace(/\s+/g, ' ');
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -21,66 +27,57 @@ describe('DashboardComponent', () => {
         { provide: SocialAuthService, useValue: { signOut: () => Promise.resolve() } },
       ],
     }).compileComponents();
-
     fixture = TestBed.createComponent(DashboardComponent);
     http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/users/me').flush(SESSION.user);
   });
 
-  function text(): string {
-    return (fixture.nativeElement as HTMLElement).textContent ?? '';
-  }
-
-  async function render(): Promise<void> {
+  async function answer(summary: object, trend: object[], breakdown: object[]): Promise<void> {
+    http.expectOne('/api/reports/summary').flush(summary);
+    http.expectOne('/api/reports/trend').flush(trend);
+    http.expectOne('/api/reports/breakdown').flush(breakdown);
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
-  it('shows the profile, the balance and the recent activity', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/users/me').flush(SESSION.user);
-    http.expectOne('/api/accounts/me').flush({ id: 'w1', currency: 'VND', balance: 1_250_000, status: 'ACTIVE' });
-    http.expectOne('/api/sandbox').flush({ enabled: true, maxTopUp: 100_000_000, currency: 'VND' });
-    http.expectOne((req) => req.url === '/api/transactions' && req.params.get('limit') === '5').flush({
-      items: [{ id: 't1', entryId: 'e1', type: 'P2P_TRANSFER', referenceId: 'r1', amount: -50_000, balanceAfter: 1_250_000,
-        currency: 'VND', description: 'To @bob · lunch', createdAt: '2026-12-14T10:00:00Z' }],
-      nextCursor: null,
-    });
-    await render();
+  it('shows the totals, the trends and where the money went', async () => {
+    await answer(SUMMARY, [{ month: '2026-11', ...FLAT }, { month: '2026-12', ...FLAT, expenseTrend: -50 }],
+      [{ category: 'Rent', amount: 3_000_000 }, { category: 'Food', amount: 1_000_000 }]);
 
     expect(text()).toContain('Hello, alice');
-    expect(text()).toContain('alice@example.com');
-    expect(text().replace(/\s/g, ' ')).toMatch(/1\.250\.000\s₫/);
-    expect(text()).toContain('To @bob · lunch');
-    expect(text()).toContain('demo money');
+    expect(text()).toContain('37.954.999 ₫');
+    expect(text()).toContain('Monthly Income (Dec)');
+    expect(text()).toContain('▲ 25% vs last month');
+    expect(text()).toContain('▼ 23.9% vs last month');
+    expect(text()).toContain('75%');
+    expect(page().querySelectorAll('.donut-segment').length).toBe(2);
+    expect(fixture.componentInstance.line('expenseTrend')).toBe('M 0,50 L 100,75');
   });
 
-  it('says the account is being set up while the wallet does not exist yet', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/users/me').flush(SESSION.user);
-    http.expectOne('/api/accounts/me').flush({ code: 'account_not_ready' }, { status: 404, statusText: 'Not Found' });
-    http.expectOne('/api/sandbox').flush({}, { status: 404, statusText: 'Not Found' });
-    await render();
-
-    expect(text()).toContain('being set up');
-    expect(text()).not.toContain('demo money');
+  it('spending less is green, spending more is red', async () => {
+    await answer({ ...SUMMARY, expenseTrend: 40 }, [], []);
+    expect([...page().querySelectorAll('.trend.negative')].map((e) => e.textContent)).toEqual([expect.stringContaining('40%')]);
   });
 
-  it('adds demo money with an Idempotency-Key and reloads the balance', async () => {
+  it('a very large growth still fits in the chart', async () => {
+    await answer(SUMMARY, [{ month: '2026-12', ...FLAT, incomeTrend: 734 }], []);
+    expect(fixture.componentInstance.range).toBe(740);
+    expect(fixture.componentInstance.y(734)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('a new user sees zeros and a hint', async () => {
+    await answer({ ...SUMMARY, netBalance: 0, monthlyIncome: 0, incomeTrend: 0, monthlyExpense: 0, expenseTrend: 0 }, [], []);
+    expect(text()).toContain('No change vs last month');
+    expect(text()).toContain('Add your first expense');
+  });
+
+  it('says so when the reports cannot be loaded', async () => {
+    http.expectOne('/api/reports/trend');
+    http.expectOne('/api/reports/breakdown');
+    http.expectOne('/api/reports/summary').flush({}, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
     fixture.detectChanges();
-    http.expectOne('/api/users/me').flush(SESSION.user);
-    http.expectOne('/api/accounts/me').flush({ id: 'w1', currency: 'VND', balance: 0, status: 'ACTIVE' });
-    http.expectOne('/api/sandbox').flush({ enabled: true, maxTopUp: 100_000_000, currency: 'VND' });
-    http.expectOne((req) => req.url === '/api/transactions').flush({ items: [], nextCursor: null });
-
-    fixture.componentInstance.addDemoMoney();
-    const topUp = http.expectOne('/api/sandbox/top-up');
-    expect(topUp.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
-    expect(topUp.request.body).toEqual({ amount: 1_000_000 });
-    topUp.flush({ id: 'x', amount: 1_000_000, balance: 1_000_000 }, { status: 201, statusText: 'Created' });
-    http.expectOne('/api/accounts/me').flush({ id: 'w1', currency: 'VND', balance: 1_000_000, status: 'ACTIVE' });
-    http.expectOne((req) => req.url === '/api/transactions').flush({ items: [], nextCursor: null });
-    await render();
-
-    expect(fixture.componentInstance.account?.balance).toBe(1_000_000);
+    expect(text()).toContain('Could not load your overview.');
   });
 });

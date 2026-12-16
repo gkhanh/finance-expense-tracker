@@ -1,39 +1,48 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { apiErrorCode, apiErrorMessage } from '../../services/api-error';
+import { forkJoin } from 'rxjs';
+import { apiErrorMessage } from '../../services/api-error';
 import { AuthService } from '../../services/auth';
-import { Account, BankingService, Transaction, formatVnd, newIdempotencyKey } from '../../services/banking.service';
+import { formatVnd } from '../../services/banking.service';
+import { DashboardSummary, DataService, TrendPoint } from '../../services/data';
 import { UserService } from '../../services/user.service';
 import { SidebarComponent } from '../shared/sidebar';
 
-const RECENT = 5;
-const DEMO_TOP_UP = 1_000_000;
+interface Slice {
+  name: string;
+  value: number;
+  percentage: number;
+  /** Where the slice starts on the ring, in percent. */
+  start: number;
+}
 
-/** Overview: balance, recent activity and the profile. */
+const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#94a3b8'];
+
+/** Overview: what came in, what went out, and where it went. */
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterModule, SidebarComponent],
+  imports: [DatePipe, DecimalPipe, RouterModule, SidebarComponent],
   templateUrl: './dashboard.html',
-  styleUrls: ['./dashboard.css', '../shared/page.css'],
+  styleUrls: ['./dashboard.css', './charts.css', '../shared/page.css', '../shared/records.css'],
 })
 export class DashboardComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly users = inject(UserService);
-  private readonly banking = inject(BankingService);
+  private readonly data = inject(DataService);
 
   readonly user = this.auth.user;
   readonly formatVnd = formatVnd;
-  readonly demoTopUp = DEMO_TOP_UP;
   avatarFailed = false;
 
-  account: Account | null = null;
-  /** The wallet is opened from an event right after sign-up, so it can lag a few seconds. */
-  accountPending = false;
-  recent: Transaction[] = [];
-  sandbox = false;
-  busy = false;
+  summary: DashboardSummary | null = null;
+  trend: TrendPoint[] = [];
+  slices: Slice[] = [];
+  /** The chart goes from minus this many percent to plus this many. */
+  range = 100;
+  hoveredPoint: TrendPoint | null = null;
+  hoveredSlice: Slice | null = null;
   error = '';
 
   ngOnInit(): void {
@@ -44,46 +53,51 @@ export class DashboardComponent implements OnInit {
         // The interceptor already sends the user to /login if the session is gone.
       },
     });
-    this.loadAccount();
-    this.banking.sandbox().subscribe({
-      next: (info) => (this.sandbox = info.enabled),
-      error: () => (this.sandbox = false), // 404 when the sandbox is off
-    });
+    this.load();
   }
 
-  loadAccount(): void {
-    this.banking.account().subscribe({
-      next: (account) => {
-        this.account = account;
-        this.accountPending = false;
-        this.banking.transactions(RECENT).subscribe({ next: (page) => (this.recent = page.items) });
-      },
-      error: (error) => {
-        this.accountPending = apiErrorCode(error) === 'account_not_ready';
-        if (!this.accountPending) {
-          this.error = apiErrorMessage(error, 'Could not load your account.');
-        }
-      },
-    });
-  }
-
-  /** Demo money (sandbox only). A new key per click: each click is meant as a new top-up. */
-  addDemoMoney(): void {
-    this.busy = true;
+  load(): void {
     this.error = '';
-    this.banking.topUp(DEMO_TOP_UP, newIdempotencyKey()).subscribe({
-      next: () => {
-        this.busy = false;
-        this.loadAccount();
+    forkJoin([this.data.getDashboardSummary(), this.data.getTrend(), this.data.getCategoryBreakdown()]).subscribe({
+      next: ([summary, trend, categories]) => {
+        this.summary = summary;
+        this.trend = trend;
+        const highest = Math.max(100, ...trend.flatMap((p) => [Math.abs(p.incomeTrend), Math.abs(p.expenseTrend)]));
+        this.range = Math.ceil(highest / 10) * 10;
+        const total = categories.reduce((sum, c) => sum + c.amount, 0);
+        let start = 0;
+        this.slices = categories.map((c) => {
+          const slice = { name: c.category, value: c.amount, percentage: (c.amount / total) * 100, start };
+          start += slice.percentage;
+          return slice;
+        });
       },
-      error: (error) => {
-        this.busy = false;
-        this.error = apiErrorMessage(error, 'Could not add demo money.');
-      },
+      error: (error) => (this.error = apiErrorMessage(error, 'Could not load your overview.')),
     });
   }
 
   initial(): string {
     return (this.user()?.username ?? '?').charAt(0).toUpperCase();
+  }
+
+  color(index: number): string {
+    return COLORS[index % COLORS.length];
+  }
+
+  abs(value: number): number {
+    return Math.abs(value);
+  }
+
+  /** Position in percent of the chart's width and height. */
+  x(index: number): number {
+    return (index / Math.max(this.trend.length - 1, 1)) * 100;
+  }
+
+  y(percent: number): number {
+    return 50 - (percent / this.range) * 50;
+  }
+
+  line(kind: 'incomeTrend' | 'expenseTrend'): string {
+    return this.trend.map((p, i) => `${i === 0 ? 'M' : 'L'} ${this.x(i)},${this.y(p[kind])}`).join(' ');
   }
 }

@@ -21,7 +21,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | `web` + Nginx | Angular app; the only public entry; routes `/api/(auth\|users\|avatars)` and `/api/admin/audit-log` to identity, `/api/notifications` to notification-service, other `/api` to banking-core | Angular 21, Nginx 1.30 | – | – | – | M1 |
 | `identity-service` | Users, passwords, 2FA, Google sign-in, sessions, RS256 tokens + JWKS, avatars | Spring Boot 4, Postgres `identity`, Redis | users, challenges, refresh tokens, audit log | `identity.events` | `banking.events` (`AccountClosed`) | M1 |
-| `banking-core` | Wallets, double-entry ledger, P2P transfers, deposits and withdrawals through the bank, daily reconciliation, back office, account closure | Spring Boot 4 + Spring Modulith, Postgres `core` | accounts, journal entries, postings, transfers, withdrawals, recon issues, admin actions | `banking.events` | `identity.events` | M2 |
+| `banking-core` | Expenses, revenues and reports (the core of the app); wallets, double-entry ledger, P2P transfers, deposits and withdrawals through the bank, daily reconciliation, back office, account closure | Spring Boot 4 + Spring Modulith, Postgres `core` | expenses, revenues, accounts, journal entries, postings, transfers, withdrawals, recon issues, admin actions | `banking.events` | `identity.events` | M2 |
 | `notification-service` | Emails and in-app feed from banking events | Spring Boot 4, Postgres `notification` | recipients, notifications, emails | – | `banking.events`, `identity.events` | M4 |
 | `bank-simulator` | Fake partner bank with configurable failures | Spring Boot 4, Postgres `banksim` | virtual accounts, payouts, statement | webhooks | payout calls | M3 |
 | Kafka | Events between services, keyed by user id, 6 partitions, `*.dlq` topics | Kafka 4.3 (KRaft) | – | – | – | M0 |
@@ -52,6 +52,7 @@ another service's database). Schema changes are Flyway migrations, never edited 
 | Data | Where | Written by |
 |---|---|---|
 | Users, credentials, 2FA, sessions | `identity` | identity-service only |
+| Expenses and revenues (the user may change and delete them) | `core` | banking-core only |
 | Wallets, ledger, transfers, reconciliation, staff actions | `core` | banking-core only (ledger and staff log append-only) |
 | Email addresses (copy), feed, emails | `notification` | notification-service only |
 | Rate-limit counters | Redis | identity-service |

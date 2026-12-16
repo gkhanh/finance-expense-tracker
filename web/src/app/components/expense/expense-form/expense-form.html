@@ -1,0 +1,45 @@
+<div class="dashboard-wrapper">
+  <app-sidebar></app-sidebar>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="welcome-text">
+        <h1>{{ isEditMode ? 'Edit Expense' : 'Add Expense' }}</h1>
+        <p>Write down what you spent.</p>
+      </div>
+      <a class="btn-secondary" routerLink="/expenses">Cancel</a>
+    </header>
+
+    <section class="card form-card">
+      @if (error) {
+        <div class="alert error" role="alert">{{ error }}</div>
+      }
+      <form (ngSubmit)="save()">
+        <div class="form-group">
+          <label for="description">Description</label>
+          <input id="description" name="description" [(ngModel)]="description" (ngModelChange)="changed()" maxlength="200" placeholder="e.g. Weekly groceries" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amount">Amount (₫)</label>
+            <input id="amount" name="amount" type="number" [(ngModel)]="amount" (ngModelChange)="changed()" min="1" step="1" required />
+          </div>
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" [(ngModel)]="date" (ngModelChange)="changed()" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="category">Category</label>
+          <select id="category" name="category" [(ngModel)]="category" (ngModelChange)="changed()" required>
+            <option value="" disabled>Select a category</option>
+            @for (name of categories; track name) {
+              <option [value]="name">{{ name }}</option>
+            }
+          </select>
+        </div>
+        <button class="btn-primary" type="submit" [disabled]="busy">{{ busy ? 'Please wait…' : 'Save Expense' }}</button>
+      </form>
+    </section>
+  </main>
+</div>

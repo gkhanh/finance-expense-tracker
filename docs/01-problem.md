@@ -1,7 +1,11 @@
 # 01 – The problem
 
 ## What we are building
-Finance Tracker is a personal banking app in the style of PayPal or Revolut. A customer can:
+Finance Tracker answers one question: **where does my money go?** Users write down what they spend and
+earn, and see their balance, the trend and the categories. How: [design/M7.md](design/M7.md).
+
+The rest of this page is about the expansion, a wallet in the style of PayPal or Revolut, because that
+is where the hard problems are. A customer can:
 
 1. **Sign up and log in securely**: password plus 2FA (authenticator app or email code), or Google.
 2. **Hold money** in a VND wallet.

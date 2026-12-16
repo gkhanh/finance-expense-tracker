@@ -5,82 +5,143 @@
     <header class="top-bar">
       <div class="welcome-text">
         <h1>Hello, {{ user()?.username }}</h1>
-        <p>Welcome to Finance Tracker.</p>
+        <p>Here is your financial overview.</p>
       </div>
-      <a routerLink="/settings" aria-label="Settings">
-        @if (user()?.avatarUrl && !avatarFailed) {
-          <img [src]="user()?.avatarUrl" (error)="avatarFailed = true" class="avatar-img" alt="Your avatar" />
-        } @else {
-          <div class="avatar">{{ initial() }}</div>
-        }
-      </a>
+      <div class="top-actions">
+        <a class="btn-primary" routerLink="/expenses/add">+ Add Expense</a>
+        <a class="btn-secondary" routerLink="/revenues/add">+ Add Revenue</a>
+        <a routerLink="/settings" aria-label="Settings">
+          @if (user()?.avatarUrl && !avatarFailed) {
+            <img [src]="user()?.avatarUrl" (error)="avatarFailed = true" class="avatar-img" alt="Your avatar" />
+          } @else {
+            <div class="avatar">{{ initial() }}</div>
+          }
+        </a>
+      </div>
     </header>
 
     @if (error) {
       <div class="alert error" role="alert">{{ error }}</div>
     }
 
-    <div class="dashboard-grid">
-      <section class="card highlight">
-        <h3>Balance</h3>
-        @if (account) {
-          <p class="balance">{{ formatVnd(account.balance) }}</p>
-          <div class="actions">
-            <a class="btn-primary" routerLink="/send">Send money</a>
-            @if (sandbox) {
-              <button class="btn-secondary" type="button" (click)="addDemoMoney()" [disabled]="busy">
-                + {{ formatVnd(demoTopUp) }} demo money
-              </button>
-            }
-          </div>
-        } @else if (accountPending) {
-          <p>Your account is being set up.</p>
-          <div class="actions more">
-            <button class="btn-secondary" type="button" (click)="loadAccount()">Refresh</button>
-          </div>
-        }
-      </section>
+    @if (summary; as s) {
+      <div class="overview-grid">
+        <section class="card highlight">
+          <h3>Net Balance</h3>
+          <p class="value-large">{{ formatVnd(s.netBalance) }}</p>
+          <span class="trend">Everything earned minus everything spent</span>
+        </section>
 
-      <section class="card">
-        <h3>Recent activity</h3>
-        @if (recent.length === 0) {
-          <p class="empty">No transactions yet.</p>
-        }
-        <ul class="tx-list">
-          @for (tx of recent; track tx.id) {
-            <li>
-              <span class="tx-description">{{ tx.description }}</span>
-              <span class="tx-amount" [class.in]="tx.amount > 0" [class.out]="tx.amount < 0">
-                {{ tx.amount > 0 ? '+' : '' }}{{ formatVnd(tx.amount) }}
-              </span>
-              <span class="tx-meta">{{ tx.createdAt | date: 'medium' }}</span>
-            </li>
+        <section class="card">
+          <h3>Monthly Income ({{ s.month + '-01' | date: 'MMM' }})</h3>
+          <p class="value">{{ formatVnd(s.monthlyIncome) }}</p>
+          @if (s.incomeTrend === 0) {
+            <span class="trend">No change vs last month</span>
+          } @else {
+            <span class="trend" [class.positive]="s.incomeTrend > 0" [class.negative]="s.incomeTrend < 0">
+              {{ s.incomeTrend > 0 ? '▲' : '▼' }} {{ abs(s.incomeTrend) | number: '1.0-1' }}% vs last month
+            </span>
           }
-        </ul>
-        @if (recent.length > 0) {
-          <a class="btn-secondary more" routerLink="/history">See all</a>
-        }
-      </section>
+        </section>
 
-      <section class="card">
-        <h3>Profile</h3>
-        <dl>
-          <dt>Username</dt>
-          <dd>{{ user()?.username }}</dd>
-          <dt>Email</dt>
-          <dd>{{ user()?.email }}</dd>
-          <dt>Member since</dt>
-          <dd>{{ user()?.createdAt | date: 'longDate' }}</dd>
-          <dt>Two-factor</dt>
-          <dd>
-            @if (user()?.twoFactorEnabled) {
-              <span class="badge on">On</span>
-            } @else {
-              <span class="badge off">Off</span>
-            }
-          </dd>
-        </dl>
-      </section>
-    </div>
+        <section class="card">
+          <h3>Monthly Expenses ({{ s.month + '-01' | date: 'MMM' }})</h3>
+          <p class="value">{{ formatVnd(s.monthlyExpense) }}</p>
+          @if (s.expenseTrend === 0) {
+            <span class="trend">No change vs last month</span>
+          } @else {
+            <!-- Spending more is the bad direction. -->
+            <span class="trend" [class.positive]="s.expenseTrend < 0" [class.negative]="s.expenseTrend > 0">
+              {{ s.expenseTrend > 0 ? '▲' : '▼' }} {{ abs(s.expenseTrend) | number: '1.0-1' }}% vs last month
+            </span>
+          }
+        </section>
+
+        <section class="card trend-section">
+          <h3>Cash Flow Growth</h3>
+          <div class="chart-legend-top">
+            <span><span class="dot income"></span>Income growth</span>
+            <span><span class="dot expense"></span>Expense growth</span>
+          </div>
+          <div class="trend-chart">
+            <div class="chart-y-axis">
+              <span>{{ range }}%</span>
+              <span>0%</span>
+              <span>-{{ range }}%</span>
+            </div>
+            <div class="chart-content">
+              <svg viewBox="0 0 100 100" class="line-chart" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(255,255,255,0.2)" stroke-dasharray="4" vector-effect="non-scaling-stroke" />
+                <path [attr.d]="line('incomeTrend')" fill="none" stroke="#34d399" stroke-width="2" vector-effect="non-scaling-stroke" />
+                <path [attr.d]="line('expenseTrend')" fill="none" stroke="#f87171" stroke-width="2" vector-effect="non-scaling-stroke" />
+              </svg>
+              @for (point of trend; track point.month; let i = $index) {
+                <div class="chart-dot income" [style.left.%]="x(i)" [style.top.%]="y(point.incomeTrend)"></div>
+                <div class="chart-dot expense" [style.left.%]="x(i)" [style.top.%]="y(point.expenseTrend)"></div>
+                <div class="chart-column" [style.left.%]="x(i)" (mouseenter)="hoveredPoint = point" (mouseleave)="hoveredPoint = null">
+                  @if (hoveredPoint === point) {
+                    <div class="chart-tooltip">
+                      <strong>{{ point.month + '-01' | date: 'MMMM y' }}</strong>
+                      <span class="positive">Income {{ formatVnd(point.income) }} ({{ point.incomeTrend | number: '1.0-1' }}%)</span>
+                      <span class="negative">Expenses {{ formatVnd(point.expense) }} ({{ point.expenseTrend | number: '1.0-1' }}%)</span>
+                    </div>
+                  }
+                </div>
+                <span class="chart-label" [style.left.%]="x(i)">{{ point.month + '-01' | date: 'MMM' }}</span>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Expense Distribution</h3>
+          @if (slices.length > 0) {
+            <svg viewBox="0 0 36 36" class="donut-chart" aria-hidden="true">
+              @for (slice of slices; track slice.name; let i = $index) {
+                <circle class="donut-segment" cx="18" cy="18" r="15.9155" fill="none" stroke-width="3"
+                  [attr.stroke]="color(i)"
+                  [attr.stroke-dasharray]="slice.percentage + ' ' + (100 - slice.percentage)"
+                  [attr.stroke-dashoffset]="-slice.start"
+                  (mouseenter)="hoveredSlice = slice" (mouseleave)="hoveredSlice = null" />
+              }
+            </svg>
+            <ul class="chart-legend">
+              @for (slice of slices; track slice.name; let i = $index) {
+                <li [class.hovered]="hoveredSlice === slice">
+                  <span class="dot" [style.background-color]="color(i)"></span>{{ slice.name }}
+                  <span class="legend-value">{{ slice.percentage | number: '1.0-1' }}%</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">No expenses yet.</p>
+          }
+        </section>
+
+        <section class="card table-section">
+          <h3>Detailed Breakdown</h3>
+          <table class="pro-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (slice of slices; track slice.name) {
+                <tr>
+                  <td>{{ slice.name }}</td>
+                  <td class="text-right">{{ formatVnd(slice.value) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="2" class="empty">Add your first expense to see where your money goes.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      </div>
+    }
   </main>
 </div>
