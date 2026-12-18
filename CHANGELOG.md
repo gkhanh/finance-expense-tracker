@@ -25,6 +25,8 @@ Becomes 1.0.0 together with M5, when both have run on AWS.
 - Learning guide, interview pack, scaling notes; `deploy/scripts/chaos.sh` for the failure drills.
 - Settings for a server with 1 GB of memory (`docker-compose.small.yml`).
 - Attack test on a pretend 1 GB server (`deploy/scripts/small-server.sh`).
+- The demo on one small EC2 server from your computer (`deploy/scripts/server.sh`): images built
+  for the server's processor and sent over SSH, a free sslip.io name (ADR-022).
 - Nginx caps the requests in progress per service (503 `server_busy`) and limits each session to 5
   requests a second (ADR-020).
 

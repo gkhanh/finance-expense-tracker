@@ -28,3 +28,4 @@ rewritten.
 | [019](019-separate-owner-for-the-ledger-tables.md) | A separate owner for the ledger tables; the application may not change history | Accepted |
 | [020](020-refuse-work-at-the-edge-when-busy.md) | A cap on requests in progress and a limit per session, in Nginx | Accepted |
 | [021](021-expense-records-are-not-ledger-entries.md) | Expenses and revenues in their own tables and modules, apart from the ledger | Accepted |
+| [022](022-ship-images-over-ssh-to-a-demo-server.md) | The demo server gets images over SSH, built on your computer | Accepted |
