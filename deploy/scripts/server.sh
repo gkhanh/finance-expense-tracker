@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Puts the app on one small Linux server (for example AWS Lightsail with 1 GB), from your computer.
+# Puts the app on one small Ubuntu server (for example AWS EC2 t4g.small), from your computer.
 # The server only runs the app: it is too small to build it. Guide: docs/runbooks/small-server.md
 #
 #   SSH_KEY=~/Downloads/key.pem sh deploy/scripts/server.sh setup  ubuntu@<ip>   # once
@@ -12,7 +12,6 @@ cd "$(dirname "$0")/../.."
 
 DIR=/opt/finance-tracker
 SERVICES="identity-service banking-core bank-simulator notification-service"
-PLATFORM="${PLATFORM:-linux/amd64}"
 
 action="${1:-}"
 host="${2:-}"
@@ -44,6 +43,7 @@ case "$action" in
                 sudo usermod -aG docker \"\$(id -un)\"
             fi
             # Container logs would fill the disk one day.
+            sudo mkdir -p /etc/docker
             echo '{ \"log-driver\": \"json-file\", \"log-opts\": { \"max-size\": \"20m\", \"max-file\": \"5\" } }' \
                 | sudo tee /etc/docker/daemon.json > /dev/null && sudo systemctl restart docker
             if [ ! -d $DIR ]; then
@@ -64,12 +64,17 @@ case "$action" in
         git fetch --quiet origin
         [ -n "$(git branch -r --contains "$commit")" ] || { echo "Push $commit to GitHub first." >&2; exit 1; }
 
-        echo "Building the images of $commit for $PLATFORM"
+        # The server's processor decides: x86 (t3, Lightsail) or ARM (t4g, Graviton).
+        case "$(remote "uname -m")" in
+            aarch64 | arm64) platform=linux/arm64 ;;
+            *) platform=linux/amd64 ;;
+        esac
+        echo "Building the images of $commit for $platform"
         for service in $SERVICES; do
-            docker build --quiet --platform "$PLATFORM" -f "services/$service/Dockerfile" \
+            docker build --quiet --platform "$platform" -f "services/$service/Dockerfile" \
                 -t "finance-tracker/$service:$commit" . > /dev/null
         done
-        docker build --quiet --platform "$PLATFORM" -t "finance-tracker/web:$commit" web > /dev/null
+        docker build --quiet --platform "$platform" -t "finance-tracker/web:$commit" web > /dev/null
 
         echo "Copying them to $host"
         images=""
