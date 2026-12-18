@@ -18,8 +18,11 @@ main() {
     echo "Deploying $new (running: ${old:-nothing})"
     git fetch --quiet origin
     git checkout --quiet --detach "$new"
-    # Before anything is touched: a missing image must not stop the running version.
-    if ! compose "$new" pull --quiet; then
+    # Before anything is touched: a missing image must not stop the running version. Images can
+    # come from a registry or be loaded beforehand (deploy/scripts/server.sh), so pull what can be
+    # pulled and then check that all of them are here.
+    compose "$new" pull --quiet --ignore-pull-failures || true
+    if ! compose "$new" config --images | xargs docker image inspect > /dev/null 2>&1; then
         echo "Images of $new are not available. Nothing was changed." >&2
         if [ -n "$old" ]; then git checkout --quiet --detach "$old"; fi
         exit 1
@@ -51,7 +54,13 @@ main() {
 compose() {
     tag="$1"
     shift
-    IMAGE_TAG="$tag" docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml --profile app "$@"
+    # SERVER_SIZE=small in deploy/.env: the settings for 1 GB of memory.
+    small=""
+    if grep -q '^SERVER_SIZE=small$' deploy/.env; then
+        small="-f deploy/docker-compose.small.yml"
+    fi
+    # shellcheck disable=SC2086
+    IMAGE_TAG="$tag" docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml $small --profile app "$@"
 }
 
 start() {

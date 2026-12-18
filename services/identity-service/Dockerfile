@@ -3,7 +3,9 @@
 #   docker build -f services/identity-service/Dockerfile -t finance-tracker/identity-service .
 
 # ---- Build: compile and package with the Gradle wrapper ----
-FROM eclipse-temurin:25-jdk AS build
+# The build runs on the builder's own processor; the jar runs anywhere. Only the last stage
+# is for the target, so an x86 server image builds fast on an ARM Mac.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 COPY gradlew settings.gradle build.gradle gradle.properties ./
 COPY gradle gradle

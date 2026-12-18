@@ -2,7 +2,8 @@
 # Finance Tracker web app: Angular build served by Nginx, which also routes /api to the services.
 
 # ---- Build ----
-FROM node:24-alpine AS build
+# On the builder's own processor: the result is plain files for any server.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # npm ci installs exactly what package-lock.json says (reproducible builds).
