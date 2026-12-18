@@ -2,6 +2,8 @@
 
 Design: [design/M5.md](../design/M5.md) slice 2. Decision: [ADR-017](../adr/017-one-server-deployed-through-ssm.md).
 
+For a demo on one small server, without Terraform or a domain, see [small-server.md](small-server.md).
+
 **Status: the scripts were rehearsed locally (first deployment, update, broken version, missing
 image). The AWS parts have not run in a real account yet.**
 

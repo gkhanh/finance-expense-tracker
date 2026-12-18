@@ -5,6 +5,7 @@ followed at three in the morning: commands first, reasons after.
 
 | Runbook | When |
 |---|---|
+| [small-server.md](small-server.md) | The demo on one small EC2 server, from your computer, cheapest |
 | [deploy.md](deploy.md) | First setup of the server, a release, going back |
 | [backup-restore.md](backup-restore.md) | Restore data, nightly backups, the monthly drill |
 | [ledger-checks.md](ledger-checks.md) | Is the money right? Queries that must return nothing |
