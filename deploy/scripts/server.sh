@@ -83,8 +83,11 @@ case "$action" in
         docker save $images | gzip -1 | remote "gunzip | docker load > /dev/null"
 
         echo "Starting $commit"
+        # Setup cloned the default branch, which may be older: fill in the secrets this commit needs.
+        # The script only adds missing values, so existing passwords stay.
         # deploy.sh checks the site from outside and goes back to the previous version if it fails.
         remote "cd $DIR && git fetch --quiet origin && git checkout --quiet --detach $commit \
+            && sh deploy/scripts/generate-dev-secrets.sh > /dev/null \
             && ${CURL_OPTIONS:+CURL_OPTIONS=$CURL_OPTIONS} sh deploy/scripts/deploy.sh $commit"
         ;;
     *) sed -n '2,9p' "$0"; exit 2 ;;
